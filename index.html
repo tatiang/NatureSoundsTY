@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nature Sounds TY (Web) v1.00</title>
+  <meta name="description" content="A lightweight web remake of 'Nature Sounds TY' with soothing soundscapes and a hidden long-press resource hub." />
+  <link rel="stylesheet" href="style_v1.00.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Top bar -->
+    <header class="topbar" id="topbar">
+      <button class="iconBtn hidden" id="backBtn" aria-label="Back">
+        <span class="icon">←</span>
+      </button>
+      <div class="titleWrap">
+        <h1 class="screenTitle" id="screenTitle">Nature Sounds</h1>
+        <div class="subtitle" id="screenSubtitle"></div>
+      </div>
+      <button class="iconBtn hidden" id="infoBtn" aria-label="About">
+        <span class="icon">ⓘ</span>
+      </button>
+    </header>
+
+    <!-- Main content -->
+    <main class="content" id="content" role="main"></main>
+
+    <!-- Bottom nav (only shown on HUB) -->
+    <nav class="bottomNav hidden" id="bottomNav" aria-label="Bottom navigation">
+      <button class="navBtn" id="hubHomeBtn" title="Home">
+        <span class="navIcon">🏠</span>
+      </button>
+      <button class="navBtn" id="hubHeartBtn" title="You are loved">
+        <span class="navIcon">🩵🩷</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal for external resources -->
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modalCard">
+      <div class="modalTop">
+        <div class="modalTitle" id="modalTitle">Link</div>
+        <button class="iconBtn" id="closeModalBtn" aria-label="Close">
+          <span class="icon">✕</span>
+        </button>
+      </div>
+      <div class="modalBody">
+        <p class="muted" id="modalDesc"></p>
+        <div class="modalActions">
+          <a class="pillBtn" id="openLinkBtn" href="#" target="_blank" rel="noopener">Open in new tab</a>
+          <button class="pillBtn ghost" id="copyLinkBtn">Copy link</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tiny toast -->
+  <div class="toast hidden" id="toast" aria-live="polite"></div>
+
+  <script src="app_v1.00.js"></script>
+</body>
+</html>
