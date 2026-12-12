@@ -1,0 +1,8 @@
+/Build/
+/PrivateMedia.xcconfig
+/PrivateArtwork/
+/MediaClearance.sha256
+/NatureSoundsTY/Assets.xcassets/*/
+/NatureSoundsTY/Sounds/*.mp3
+**/xcuserdata/
+*.xcuserstate

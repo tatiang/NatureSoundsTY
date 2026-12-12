@@ -1,0 +1,47 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  F00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NatureSoundsTYApp.swift; sourceTree = "<group>";};
+  F00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>";};
+  F00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = folder; path = Sounds; sourceTree = "<group>";};
+  F00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>";};
+  F00000000000000000000005 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = NatureSoundsTY.app; sourceTree = BUILT_PRODUCTS_DIR;};
+  F00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>";};
+  F00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NatureSoundsTYUITests.swift; sourceTree = "<group>";};
+  F00000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>";};
+  F00000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = NatureSoundsTYUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
+  B00000000000000000000001 = {isa = PBXBuildFile; fileRef = F00000000000000000000001;};
+  B00000000000000000000002 = {isa = PBXBuildFile; fileRef = F00000000000000000000002;};
+  B00000000000000000000003 = {isa = PBXBuildFile; fileRef = F00000000000000000000003;};
+  B00000000000000000000009 = {isa = PBXBuildFile; fileRef = F00000000000000000000009;};
+  B00000000000000000000007 = {isa = PBXBuildFile; fileRef = F00000000000000000000007;};
+  A00000000000000000000001 = {isa = PBXProject; attributes = {LastUpgradeCheck = 2720; TargetAttributes = {A00000000000000000000002 = {CreatedOnToolsVersion = 27.2;}; A00000000000000000000009 = {CreatedOnToolsVersion = 27.2; TestTargetID = A00000000000000000000002;};};}; buildConfigurationList = C00000000000000000000001; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = A00000000000000000000003; productRefGroup = A00000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000002, A00000000000000000000009);};
+  A00000000000000000000002 = {isa = PBXNativeTarget; buildConfigurationList = C00000000000000000000002; buildPhases = (A0000000000000000000000F, A00000000000000000000006, A00000000000000000000007, A00000000000000000000008); buildRules = (); dependencies = (); name = NatureSoundsTY; productName = NatureSoundsTY; productReference = F00000000000000000000005; productType = "com.apple.product-type.application";};
+  A00000000000000000000003 = {isa = PBXGroup; children = (F00000000000000000000006, A00000000000000000000004, A0000000000000000000000A, A00000000000000000000005); sourceTree = "<group>";};
+  A00000000000000000000004 = {isa = PBXGroup; children = (F00000000000000000000001, F00000000000000000000002, F00000000000000000000003, F00000000000000000000004, F00000000000000000000009); path = NatureSoundsTY; sourceTree = "<group>";};
+  A00000000000000000000005 = {isa = PBXGroup; children = (F00000000000000000000005, F00000000000000000000008); name = Products; sourceTree = "<group>";};
+  A00000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000001); runOnlyForDeploymentPostprocessing = 0;};
+  A00000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+  A00000000000000000000008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000002, B00000000000000000000003, B00000000000000000000009); runOnlyForDeploymentPostprocessing = 0;};
+  A00000000000000000000009 = {isa = PBXNativeTarget; buildConfigurationList = C00000000000000000000007; buildPhases = (A0000000000000000000000B, A0000000000000000000000C); buildRules = (); dependencies = (A0000000000000000000000D); name = NatureSoundsTYUITests; productName = NatureSoundsTYUITests; productReference = F00000000000000000000008; productType = "com.apple.product-type.bundle.ui-testing";};
+  A0000000000000000000000A = {isa = PBXGroup; children = (F00000000000000000000007); path = NatureSoundsTYUITests; sourceTree = "<group>";};
+  A0000000000000000000000B = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000007); runOnlyForDeploymentPostprocessing = 0;};
+  A0000000000000000000000C = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+  A0000000000000000000000D = {isa = PBXTargetDependency; target = A00000000000000000000002; targetProxy = A0000000000000000000000E;};
+  A0000000000000000000000E = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000002; remoteInfo = NatureSoundsTY;};
+  A0000000000000000000000F = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputPaths = (); name = "Verify distribution media"; outputPaths = (); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/bash; shellScript = "if [[ \"$ACTION\" == install ]]; then\n    if [[ \"$NATURE_SOUNDS_QA_ARCHIVE\" == YES ]]; then\n        echo \"PRIVATE QA ARCHIVE: DO NOT UPLOAD OR DISTRIBUTE\"\n    else\n        \"$SRCROOT/check-release-media.sh\"\n    fi\nfi\n";};
+  C00000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000003, C00000000000000000000004); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+  C00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000005, C00000000000000000000006); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+  C00000000000000000000003 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ENABLE_TESTABILITY = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; DEBUG_INFORMATION_FORMAT = dwarf;};};
+  C00000000000000000000004 = {isa = XCBuildConfiguration; name = Release; buildSettings = {SDKROOT = iphoneos; ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";};};
+  C00000000000000000000005 = {isa = XCBuildConfiguration; name = Debug; baseConfigurationReference = F00000000000000000000006; buildSettings = {GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = NatureSoundsTY/Info.plist; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";};};
+  C00000000000000000000006 = {isa = XCBuildConfiguration; name = Release; baseConfigurationReference = F00000000000000000000006; buildSettings = {GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = NatureSoundsTY/Info.plist; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; VALIDATE_PRODUCT = YES;};};
+  C00000000000000000000007 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000008, C00000000000000000000009); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+  C00000000000000000000008 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = org.naturesoundsty.candidate.uitest; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; TEST_TARGET_NAME = NatureSoundsTY;};};
+  C00000000000000000000009 = {isa = XCBuildConfiguration; name = Release; buildSettings = {GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = org.naturesoundsty.candidate.uitest; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; TEST_TARGET_NAME = NatureSoundsTY;};};
+ };
+ rootObject = A00000000000000000000001;
+}

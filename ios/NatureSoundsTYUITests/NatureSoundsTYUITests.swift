@@ -1,0 +1,106 @@
+import XCTest
+
+final class NatureSoundsTYUITests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+    }
+
+    func testWelcomeOnceAndAboutAccess() {
+        let app = launch(reset: true)
+        XCTAssertTrue(app.staticTexts["Welcome to Nature Sounds TY"].waitForExistence(timeout: 8))
+        dismissWelcome(app)
+        XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launchArguments.removeAll()
+        app.launch()
+        XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Welcome to Nature Sounds TY"].exists)
+        app.buttons["About"].tap()
+        XCTAssertTrue(app.staticTexts["About"].waitForExistence(timeout: 5))
+        app.buttons["resource.card.Resources"].tap()
+        XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
+        app.buttons["resource.card.Affirmations"].tap()
+        XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
+        app.buttons["Next affirmation"].tap()
+        XCTAssertTrue(app.staticTexts["You deserve respect."].waitForExistence(timeout: 5))
+        app.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
+    }
+
+    func testLongPressAndLeaveResources() {
+        let app = launch()
+        dismissWelcome(app)
+        let about = app.buttons["About"]
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        // Intentionally use a coordinate on the home page, not the separate
+        // VoiceOver activation action, to exercise the original gesture.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.89)).press(forDuration: 1.25)
+        XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
+        app.buttons["resource.card.Talk to Someone"].tap()
+        app.buttons["resource.card.The Trevor Project"].tap()
+        XCTAssertTrue(app.buttons["Open website"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["External browsing may be recorded by your device or network."].exists)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["Talk to Someone"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Talk to Someone"].exists)
+    }
+
+    func testAllFiveAudioControls() throws {
+        guard ProcessInfo.processInfo.environment["NATURE_SOUNDS_TEST_AUDIO"] != "0" else {
+            throw XCTSkip("Private media intentionally unavailable")
+        }
+        let app = launch()
+        dismissWelcome(app)
+        for sound in ["Rain", "Ocean", "Forest", "Waterfall", "White Noise"] {
+            let button = app.buttons[sound]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            if !button.isHittable { app.swipeUp() }
+            button.tap()
+            let pause = app.buttons["Pause \(sound)"]
+            XCTAssertTrue(pause.waitForExistence(timeout: 5), "AVAudioPlayer did not start \(sound)")
+            pause.tap()
+            let play = app.buttons["Play \(sound)"]
+            XCTAssertTrue(play.waitForExistence(timeout: 5))
+            play.tap()
+            XCTAssertTrue(pause.waitForExistence(timeout: 5))
+            app.buttons["Back"].tap()
+        }
+    }
+
+    func testLargeTextNavigationAndAccessibleLabels() {
+        let app = launch(reset: true, extra: ["--qa-accessibility-size"])
+        XCTAssertTrue(app.staticTexts["Welcome to Nature Sounds TY"].waitForExistence(timeout: 8))
+        dismissWelcome(app)
+        XCTAssertTrue(app.buttons["About"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["support.longPress"].exists || app.otherElements["support.longPress"].exists)
+        app.buttons["About"].tap()
+        let resources = app.buttons["resource.card.Resources"]
+        XCTAssertTrue(resources.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !resources.isHittable { app.swipeUp() }
+        XCTAssertTrue(resources.isHittable)
+        resources.tap()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 5))
+        app.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["About"].waitForExistence(timeout: 5))
+    }
+
+    private func launch(reset: Bool = false, extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = (reset ? ["--reset-welcome"] : []) + extra
+        app.launch()
+        return app
+    }
+
+    private func dismissWelcome(_ app: XCUIApplication) {
+        let start = app.buttons["Get started"]
+        if start.waitForExistence(timeout: 3) {
+            for _ in 0..<6 where !start.isHittable { app.swipeUp() }
+            XCTAssertTrue(start.isHittable)
+            start.tap()
+        }
+    }
+}
