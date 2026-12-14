@@ -101,3 +101,5 @@ after rights are confirmed. Validation and submission are separate.
 
 See [CHANGELOG.md](CHANGELOG.md), [ROADMAP.md](ROADMAP.md), and the
 [release gate](https://github.com/tatiang/NatureSoundsTY/issues/1).
+
+See [DESIGN.md](DESIGN.md) for the refreshed UI, comparative references, and device QA.

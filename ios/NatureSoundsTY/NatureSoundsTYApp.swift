@@ -63,95 +63,348 @@ struct Resource: Identifiable { var id: String { url }; let name: String, detail
     }
 }
 
+
+private enum ResourceScreen: String, Equatable {
+    case sounds, about, hub, talk, find, learn, affirmations
+    var title: String {
+        switch self {
+        case .sounds: return "Nature Sounds TY"
+        case .about: return "About"
+        case .hub: return "You are loved."
+        case .talk: return "Talk to Someone"
+        case .find: return "Find Resources"
+        case .learn: return "Learn More"
+        case .affirmations: return "Affirmations"
+        }
+    }
+}
+
 struct MainView: View {
     @StateObject private var audio = AudioPlayer()
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("welcomeSeen") private var welcomeSeen = false
     @State private var welcome = false
     @State private var sound: NatureSound?
-    @State private var page = "home"
+    @State private var page: ResourceScreen = .sounds
+    @State private var hubOrigin: ResourceScreen = .sounds
     @State private var affirmation = 0
     @State private var pending: Resource?
-    private var installedVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown" }
+
     private let pink = Color(red:0.96,green:0.66,blue:0.73), blue = Color(red:0.35,green:0.76,blue:0.91)
+    private let teal = Color(red:0.12,green:0.34,blue:0.34)
+    private let mint = Color(red:0.75,green:0.92,blue:0.85)
+    private let night = Color(red:0.06,green:0.15,blue:0.16)
     private let affirmations = ["You are loved.", "You deserve respect.", "You do not need to have everything figured out.", "Your identity is yours to explore.", "You deserve to feel safe."]
-    private let resources = [Resource(name:"PFLAG", detail:"Support for LGBTQ+ people and families", url:"https://pflag.org/"), .init(name:"LGBTQ+ centers",detail:"Find community organizations",url:"https://www.lgbtqcenters.org/"), .init(name:"Transgender Law Center",detail:"Rights and advocacy",url:"https://transgenderlawcenter.org/"), .init(name:"REFUGE Restrooms",detail:"Find restrooms",url:"https://www.refugerestrooms.org/")]
-    private let learning = [Resource(name:"Gender identity",detail:"Information and resources",url:"https://www.hrc.org/resources/transgender-and-non-binary-faq"), .init(name:"Pronouns and inclusion",detail:"Educational resources",url:"https://glisten.org/resources/allyship-101/"), .init(name:"LGBTQ+ youth",detail:"Support and education",url:"https://www.thetrevorproject.org/resources/")]
+    private let resources = [
+        Resource(name:"PFLAG", detail:"Find support for you and your family.", url:"https://pflag.org/"),
+        .init(name:"LGBTQ+ centers", detail:"Find local community centers and services.", url:"https://www.lgbtqcenters.org/"),
+        .init(name:"Transgender Law Center", detail:"Explore rights, legal resources, and advocacy.", url:"https://transgenderlawcenter.org/"),
+        .init(name:"REFUGE Restrooms", detail:"Look for a safer restroom near you.", url:"https://www.refugerestrooms.org/")
+    ]
+    private let learning = [
+        Resource(name:"Gender identity", detail:"Learn about transgender and nonbinary identities.", url:"https://www.hrc.org/resources/transgender-and-non-binary-faq"),
+        .init(name:"Pronouns and inclusion", detail:"Learn practical ways to support LGBTQ+ people.", url:"https://glisten.org/resources/allyship-101/"),
+        .init(name:"LGBTQ+ youth", detail:"Explore trusted guides from The Trevor Project.", url:"https://www.thetrevorproject.org/resources/")
+    ]
+
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                let imageName = page == "home" ? (sound?.id ?? "home") : "hub"
-                LinearGradient(colors: [Color(red:0.91,green:0.96,blue:0.98), Color(red:0.75,green:0.87,blue:0.87)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .accessibilityHidden(true)
-                if let artwork = UIImage(named: imageName) {
-                    Image(uiImage: artwork).resizable().scaledToFill().frame(width:geo.size.width,height:geo.size.height)
-                        .clipped().accessibilityHidden(true)
+        ZStack {
+            if page == .sounds { soundscape }
+            else { resourceScreen }
+            if phase != .active { privacyCover }
+        }
+        .onAppear { if !welcomeSeen && phase == .active { welcome = true } }
+        .onChange(of: phase) { _, value in
+            if value != .active { leaveResources(); welcome = false }
+            else if !welcomeSeen { welcome = true }
+        }
+        .sheet(isPresented: $welcome) { welcomeSheet }
+        .alert("Audio", isPresented: Binding(get: { audio.error != nil }, set: { if !$0 { audio.error = nil } })) {
+            Button("OK") { audio.error = nil }
+        } message: { Text(audio.error ?? "") }
+        .alert("Open external website?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { resource in
+            Button("Open website") {
+                if phase == .active, let url = URL(string: resource.url), url.scheme == "https" {
+                    UIApplication.shared.open(url)
                 }
-                if phase != .active { Color(red:0.92,green:0.95,blue:0.96).overlay(Text("Nature Sounds TY").font(.title)) }
-                else { VStack(spacing:16) {
-                    if page == "home" { home }
-                    else { hub }
-                }.padding(24).frame(maxWidth:650).frame(maxWidth:.infinity,maxHeight:.infinity) }
+                pending = nil
             }
+            Button("Cancel", role: .cancel) { pending = nil }
+        } message: { resource in
+            Text("External browsing may be recorded by your device or network.") +
+            Text("\n\n" + (URL(string: resource.url)?.host ?? resource.name))
         }
-        .preferredColorScheme(.light)
-        .overlay {
-            // Mask a still-visible sheet immediately while the system takes a
-            // privacy snapshot; the scene-phase handler separately dismisses it.
-            if phase != .active {
-                Color(red:0.92,green:0.95,blue:0.96).ignoresSafeArea()
-                    .overlay(Text("Nature Sounds TY").font(.title)).accessibilityHidden(true)
-            }
+    }
+
+    private var privacyCover: some View {
+        night.ignoresSafeArea()
+            .overlay(Text("Nature Sounds TY").font(.title2.weight(.semibold)).foregroundStyle(.white))
+            .accessibilityHidden(true)
+    }
+
+    private var welcomeSheet: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                Image(systemName:"heart.fill").font(.system(size:64))
+                    .foregroundStyle(LinearGradient(colors:[blue,pink,.white,pink,blue],startPoint:.top,endPoint:.bottom))
+                    .accessibilityHidden(true)
+                Text("Welcome to Nature Sounds TY").font(.largeTitle.bold()).multilineTextAlignment(.center)
+                Text("A quiet space to relax, find support and be yourself.").font(.title3).multilineTextAlignment(.center)
+                Divider()
+                Text("Enjoy calming nature sounds whenever you need a moment of peace.")
+                Text("To access LGBTQ+ resources, affirmations and support, press and hold the bottom of the main screen for one second.")
+                Text("No account is required. Visiting external websites may leave browsing records.").font(.footnote).foregroundStyle(.secondary)
+                Button { welcomeSeen = true; welcome = false } label: {
+                    Text("Get started").font(.headline).frame(maxWidth:.infinity).padding(12)
+                }.buttonStyle(.borderedProminent).tint(teal)
+                Text("You can find these instructions again under About.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }.padding(28).frame(maxWidth:520).frame(maxWidth:.infinity)
         }
-        .onAppear { if !welcomeSeen { welcome = true } }
-        .onChange(of:phase) { _, value in if value != .active { page = "home"; pending = nil; welcome = false } else if !welcomeSeen { welcome = true } }
-        .sheet(isPresented:$welcome) {
+        .background(Color(red:0.96,green:0.98,blue:0.99))
+        .environment(\.colorScheme, .light)
+        .overlay { if phase != .active { privacyCover } }
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(!welcomeSeen)
+    }
+
+    private var soundscape: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                if sound != nil { soundIcon("chevron.left", label: "Back") { audio.stop(); sound = nil } }
+                Spacer(minLength: 0)
+                soundIcon("info.circle", label: "About") { page = .about }
+            }.padding(.horizontal, 22).padding(.top, 8)
             ScrollView {
-                VStack(spacing:24) {
-                    Image(systemName:"heart.fill").font(.system(size:64)).foregroundStyle(LinearGradient(colors:[blue,pink,.white,pink,blue],startPoint:.top,endPoint:.bottom)).accessibilityHidden(true)
-                    Text("Welcome to Nature Sounds TY").font(.largeTitle.bold()).multilineTextAlignment(.center)
-                    Text("A quiet space to relax, find support and be yourself.").font(.title3).multilineTextAlignment(.center)
-                    Divider()
-                    Text("Enjoy calming nature sounds whenever you need a moment of peace.")
-                    Text("To access LGBTQ+ resources, affirmations and support, press and hold the bottom of the main screen for one second.")
-                    Text("No account is required. Visiting external websites may leave browsing records.").font(.footnote).foregroundStyle(.secondary)
-                    Button { welcomeSeen = true; welcome = false } label: { Text("Get started").font(.headline).frame(maxWidth:.infinity).padding(12) }.buttonStyle(.borderedProminent).tint(Color(red:0.16,green:0.31,blue:0.39))
-                    Text("You can find these instructions again under About.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }.padding(28).frame(maxWidth:520).frame(maxWidth:.infinity)
-            }.background(Color(red:0.96,green:0.98,blue:0.99))
-                .overlay {
-                    if phase != .active {
-                        Color(red:0.92,green:0.95,blue:0.96).ignoresSafeArea()
-                            .overlay(Text("Nature Sounds TY").font(.title)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 20) {
+                    if let current = sound { nowPlaying(current) }
+                    else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("SOUNDSCAPES").font(.caption.weight(.heavy)).tracking(2.8).foregroundStyle(mint).accessibilityHidden(true)
+                            Text("Nature Sounds TY").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
+                            Text("A quiet moment, whenever you need it.").font(.body).foregroundStyle(.white.opacity(0.86))
+                        }.padding(.vertical, 12)
+                        ForEach(NatureSound.all) { item in soundRow(item) }
                     }
                 }
-                .presentationDragIndicator(.visible).interactiveDismissDisabled(!welcomeSeen)
-        }
-        .alert("Audio", isPresented: Binding(get:{audio.error != nil},set:{if !$0 { audio.error = nil }})) { Button("OK") { audio.error = nil } } message: { Text(audio.error ?? "") }
-        .confirmationDialog("Open external website?",isPresented:Binding(get:{pending != nil},set:{if !$0 { pending = nil }}),titleVisibility:.visible,presenting:pending) { r in Button("Open website") { if let url = URL(string:r.url) { UIApplication.shared.open(url) }; pending = nil }; Button("Cancel",role:.cancel) { pending = nil } } message: { _ in Text("External browsing may be recorded by your device or network.") }
-    }
-    var home: some View { Group {
-        HStack { if sound != nil { Button { audio.stop(); sound = nil } label:{ Image(systemName:"chevron.left").font(.title2).frame(minWidth:44,minHeight:44).background(.regularMaterial,in:Circle()) }.accessibilityLabel("Back") }; Spacer(); Button { page = "about" } label:{ Image(systemName:"info.circle").font(.title2).frame(minWidth:44,minHeight:44).background(.regularMaterial,in:Circle()) }.accessibilityLabel("About") }.foregroundStyle(.primary)
-        Text(sound?.name ?? "Nature Sounds TY").font(.largeTitle.bold()).multilineTextAlignment(.center).padding(12).background(.regularMaterial,in:RoundedRectangle(cornerRadius:20))
-        if let sound { Spacer(); Button { if audio.playing { audio.pause() } else { audio.resume() } } label:{ Image(systemName:audio.playing ? "pause.circle.fill" : "play.circle.fill").font(.system(size:90)).foregroundStyle(Color.primary).padding(20).background(.regularMaterial,in:Circle()) }.accessibilityLabel(audio.playing ? "Pause \(sound.name)" : "Play \(sound.name)"); Spacer() }
-        else { ScrollView { VStack(spacing:12) { ForEach(NatureSound.all) { item in Button { sound = item; audio.start(item) } label:{ Label(item.name,systemImage:item.symbol).font(.title2.weight(.medium)).frame(maxWidth:.infinity,minHeight:52).padding(8).background(.regularMaterial,in:RoundedRectangle(cornerRadius:22)) }.buttonStyle(.plain) } } }; Color.clear.frame(height:90).contentShape(Rectangle()).onLongPressGesture(minimumDuration:0.9) { page = "hub" }.accessibilityIdentifier("support.longPress").accessibilityLabel("Open support resources").accessibilityAddTraits(.isButton).accessibilityAction { page = "hub" } }
-    } }
-    var hub: some View { Group {
-        HStack { Button { page = page == "hub" || page == "about" ? "home" : "hub" } label:{ Label("Back",systemImage:"chevron.left").padding(8).frame(minHeight:44).background(.regularMaterial,in:Capsule()) }; Spacer(); Button { page = "home"; pending = nil } label:{ Label("Home",systemImage:"house").padding(8).frame(minHeight:44).background(.regularMaterial,in:Capsule()) } }.font(.headline)
-        ScrollView { VStack(spacing:16) {
-            Text(page == "about" ? "About" : page == "hub" ? "You are loved." : page).font(.largeTitle.bold()).multilineTextAlignment(.center)
-            switch page {
-            case "about": Text("Nature Sounds TY \(installedVersion)\nPress and hold the bottom of the main screen for one second to open support resources. No account or analytics. External websites may leave records.").padding(); card("Resources", "Open the support hub", "heart",pink) { page = "hub" }; Button("Show welcome instructions") { welcome = true }
-            case "hub": card("Talk to Someone","Text and phone support","phone.fill",pink) { page = "Talk to Someone" }; card("Find Resources","Centers, restrooms, rights and laws","binoculars.fill",blue) { page = "Find Resources" }; card("Learn More","Gender identity, pronouns, LGBTQ+ history","book.fill",pink) { page = "Learn More" }; card("Affirmations", "A moment for yourself", "heart.fill",blue) { page = "Affirmations" }
-            case "Talk to Someone": Text("Support services have their own privacy policies. In immediate danger, contact local emergency services.").padding(); resourceCard(.init(name:"The Trevor Project",detail:"LGBTQ+ youth support",url:"https://www.thetrevorproject.org/get-help/")); resourceCard(.init(name:"988 Lifeline",detail:"US crisis support",url:"https://988lifeline.org/"))
-            case "Find Resources": ForEach(resources) { resourceCard($0) }
-            case "Learn More": ForEach(learning) { resourceCard($0) }
-            case "Affirmations": Text(affirmations[affirmation]).font(.title.bold()).padding(30).frame(maxWidth:.infinity).background(.regularMaterial,in:RoundedRectangle(cornerRadius:20)); Button("Next affirmation") { affirmation = (affirmation + 1) % affirmations.count }.buttonStyle(.borderedProminent)
-            default: EmptyView()
+                .padding(.horizontal, 22).padding(.vertical, 12)
+                .frame(maxWidth: 620).frame(maxWidth: .infinity)
             }
-        }.padding(12) }.background(.regularMaterial,in:RoundedRectangle(cornerRadius:28))
-    } }
-    func card(_ title:String,_ detail:String,_ icon:String,_ color:Color, action:@escaping ()->Void) -> some View { Button(action:action) { HStack(spacing:16) { Image(systemName:icon).font(.title).frame(width:54,height:74).background(color,in:RoundedRectangle(cornerRadius:12)).accessibilityHidden(true); VStack(alignment:.leading,spacing:6) { Text(title).font(.title3.bold()); Text(detail).font(.subheadline) }; Spacer(); Image(systemName:"chevron.right").accessibilityHidden(true) }.padding(10).frame(maxWidth:.infinity,alignment:.leading).background(.white,in:RoundedRectangle(cornerRadius:16)) }.buttonStyle(.plain).accessibilityIdentifier("resource.card." + title) }
-    func resourceCard(_ r:Resource) -> some View { card(r.name,r.detail,"arrow.up.right",blue) { pending = r } }
+            if sound == nil {
+                Color.clear.frame(height: 64).contentShape(Rectangle())
+                    .onLongPressGesture(minimumDuration: 0.9) { openHub(from: .sounds) }
+                    .accessibilityIdentifier("support.longPress")
+                    .accessibilityLabel("Open support resources")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { openHub(from: .sounds) }
+            }
+        }
+        .foregroundStyle(.white)
+        .background {
+            GeometryReader { size in
+                ZStack {
+                    night
+                    if let artwork = UIImage(named: sound?.id ?? "home") {
+                        Image(uiImage: artwork).resizable().scaledToFill()
+                            .frame(width: size.size.width, height: size.size.height).clipped()
+                    }
+                    LinearGradient(colors: [night.opacity(0.82), night.opacity(0.73), night],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                }.accessibilityHidden(true)
+            }.ignoresSafeArea()
+        }
+    }
+
+    private func soundIcon(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.title3.weight(.semibold))
+                .frame(width: 48, height: 48)
+                .background(.white.opacity(0.12), in: Circle())
+                .overlay(Circle().strokeBorder(.white.opacity(0.22)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func soundRow(_ item: NatureSound) -> some View {
+        Button { sound = item; audio.start(item) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: item.symbol).font(.title3.weight(.semibold))
+                    .frame(width: 44, height: 44).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
+                    .foregroundStyle(mint).accessibilityHidden(true)
+                Text(item.name).font(.headline).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Image(systemName: "play.fill").font(.footnote.weight(.bold)).foregroundStyle(mint).accessibilityHidden(true)
+            }
+            .padding(12).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(night.opacity(0.9), in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.2)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item.name)
+        .accessibilityHint("Starts a looping soundscape.")
+    }
+
+    private func nowPlaying(_ current: NatureSound) -> some View {
+        VStack(spacing: 18) {
+            Text("NOW PLAYING").font(.caption.weight(.heavy)).tracking(2.5).foregroundStyle(mint).accessibilityHidden(true)
+            Text(current.name).font(.largeTitle.bold()).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+            Image(systemName: current.symbol).font(.system(size: 58, weight: .light)).foregroundStyle(mint).accessibilityHidden(true)
+            Button { if audio.playing { audio.pause() } else { audio.resume() } } label: {
+                Label(audio.playing ? "Pause" : "Play", systemImage: audio.playing ? "pause.fill" : "play.fill")
+                    .font(.title3.bold()).padding(.horizontal, 26).padding(.vertical, 14)
+                    .frame(minHeight: 48).foregroundStyle(night).background(mint, in: Capsule())
+            }.buttonStyle(.plain).accessibilityLabel(audio.playing ? "Pause \(current.name)" : "Play \(current.name)")
+            Text(audio.playing ? "Loops until you pause" : "Paused")
+                .font(.subheadline).foregroundStyle(.white.opacity(0.85))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 26).padding(.horizontal, 12)
+        .background(night.opacity(0.89), in: RoundedRectangle(cornerRadius: 28))
+    }
+
+    private var resourceScreen: some View {
+        VStack(spacing: 0) {
+            resourceToolbar
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    resourceHeading
+                    resourceContent
+                }
+                .padding(.horizontal, 22).padding(.vertical, 20)
+                .frame(maxWidth: 650).frame(maxWidth: .infinity, alignment: .center)
+            }.id(page)
+        }
+        .foregroundStyle(.primary)
+        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+    }
+
+    private var resourceToolbar: some View {
+        HStack(spacing: 10) {
+            if page != .about && page != .hub {
+                Button { page = .hub; pending = nil } label: {
+                    Image(systemName: "chevron.left").font(.headline).frame(width: 48, height: 48)
+                }.buttonStyle(.plain).accessibilityLabel("Back")
+            } else if page == .hub && hubOrigin == .about {
+                Button { page = .about } label: {
+                    Image(systemName: "chevron.left").font(.headline).frame(width: 48, height: 48)
+                }.buttonStyle(.plain).accessibilityLabel("Back to About")
+            }
+            Spacer(minLength: 0)
+            Button { leaveResources() } label: {
+                Label("Sounds", systemImage: "waveform")
+                    .font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 8)
+                    .frame(minHeight: 48)
+                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Home")
+            .accessibilityHint("Returns to the sound screen.")
+            .accessibilityIdentifier("support.exit")
+        }
+        .padding(.horizontal, 22).padding(.vertical, 4)
+        .background(Color(uiColor: .systemGroupedBackground))
+        .overlay(alignment: .bottom) { Divider().accessibilityHidden(true) }
+    }
+
+    private var resourceHeading: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if page == .hub {
+                Text("SUPPORT & RESOURCES").font(.caption.weight(.heavy)).tracking(1.6).foregroundStyle(.secondary)
+            }
+            Text(page.title).font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
+            switch page {
+            case .hub: Text("Find LGBTQ+ support, information, or a moment of encouragement. Start wherever you need.")
+            case .talk: Text("Find someone to listen. The options below serve people in the United States.")
+            case .find: Text("Find community, practical help, and information about your rights.")
+            case .learn: Text("Take things at your own pace. You don’t have to have all the answers.")
+            case .affirmations: Text("A little reminder, whenever you need it.")
+            case .about: Text("Nature Sounds TY · \(installedVersion)")
+            case .sounds: EmptyView()
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var resourceContent: some View {
+        switch page {
+        case .about:
+            infoBox("No account or analytics. External websites may leave records.", icon: "lock")
+            infoBox("Press and hold the bottom of the sounds screen for one second to open support resources.", icon: "hand.tap")
+            card("Resources", "Open the support hub", "heart.text.clipboard", badge: nil, isLink: false) { openHub(from: .about) }
+            Button("Show welcome instructions") { welcome = true }
+                .buttonStyle(.bordered).frame(minHeight: 48)
+        case .hub:
+            card("Talk to Someone", "Chat, text, or call a trained counselor.", "message.fill", badge: "24/7 U.S. support", isLink: false) { page = .talk }
+            card("Find Resources", "Community centers, safer restrooms, and rights.", "map", badge: nil, isLink: false) { page = .find }
+            card("Learn More", "Explore gender identity, pronouns, and allyship.", "book", badge: nil, isLink: false) { page = .learn }
+            card("Affirmations", "A moment for yourself.", "heart", badge: nil, isLink: false) { affirmation = 0; page = .affirmations }
+            infoBox("Use Sounds anytime to leave this section. Nature Sounds TY doesn’t save your resource history. External sites and networks may keep records.", icon: "lock")
+        case .talk:
+            resourceCard(.init(name: "The Trevor Project", detail: "24/7 crisis support for LGBTQ+ young people. Chat, text, and phone options.", url: "https://www.thetrevorproject.org/get-help/"), "message")
+            resourceCard(.init(name: "988 Lifeline", detail: "24/7 U.S. crisis support. Call or text 988, or chat online.", url: "https://988lifeline.org/"), "phone")
+            infoBox("In immediate danger, contact local emergency services. Support services have their own privacy policies.", icon: "info.circle")
+        case .find:
+            ForEach(resources) { resourceCard($0, "map") }
+        case .learn:
+            ForEach(learning) { resourceCard($0, "book") }
+        case .affirmations:
+            VStack(alignment: .leading, spacing: 14) {
+                Image(systemName: "heart.fill").foregroundStyle(.secondary).accessibilityHidden(true)
+                Text(affirmations[affirmation]).font(.title.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                Text("\(affirmation + 1) of \(affirmations.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+            }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+                .accessibilityElement(children: .contain)
+            Button { affirmation = (affirmation + 1) % affirmations.count } label: {
+                Label("Next affirmation", systemImage: "arrow.right").padding(.vertical, 8).frame(minHeight: 48)
+            }.buttonStyle(.borderedProminent).tint(teal)
+        case .sounds: EmptyView()
+        }
+    }
+
+    private func infoBox(_ copy: String, icon: String) -> some View {
+        Label {
+            Text(copy).font(.footnote).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: icon).accessibilityHidden(true)
+        }
+        .foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func card(_ title: String, _ detail: String, _ icon: String, badge: String?, isLink: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                                                       : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+            layout {
+                Image(systemName: icon).font(.headline).frame(width: 44, height: 44)
+                    .foregroundStyle(badge == nil ? Color.primary : .white)
+                    .background(badge == nil ? Color(uiColor: .tertiarySystemGroupedBackground) : teal,
+                                in: RoundedRectangle(cornerRadius: 13))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let badge { Text(badge).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                    Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: isLink ? "arrow.up.right" : "chevron.right")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+                }
+            }
+            .padding(14).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("resource.card." + title)
+        .accessibilityHint(isLink ? "Asks before opening in your browser." : "")
+    }
+
+    private func resourceCard(_ resource: Resource, _ icon: String) -> some View {
+        card(resource.name, resource.detail, icon, badge: nil, isLink: true) { pending = resource }
+    }
+    private func openHub(from origin: ResourceScreen) { hubOrigin = origin; page = .hub }
+    private func leaveResources() { page = .sounds; hubOrigin = .sounds; affirmation = 0; pending = nil }
+    private var installedVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown" }
 }

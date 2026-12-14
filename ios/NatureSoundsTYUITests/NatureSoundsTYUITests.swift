@@ -35,18 +35,25 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 5))
         // Intentionally use a coordinate on the home page, not the separate
         // VoiceOver activation action, to exercise the original gesture.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.89)).press(forDuration: 1.25)
+        let hitRegion = app.descendants(matching: .any)["support.longPress"].firstMatch
+        XCTAssertTrue(hitRegion.waitForExistence(timeout: 5))
+        hitRegion.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.25)
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
         app.buttons["resource.card.Talk to Someone"].tap()
         app.buttons["resource.card.The Trevor Project"].tap()
         XCTAssertTrue(app.buttons["Open website"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["External browsing may be recorded by your device or network."].exists)
+        let handoffMessage = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+            "External browsing may be recorded", "www.thetrevorproject.org")).firstMatch
+        XCTAssertTrue(handoffMessage.exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts["Talk to Someone"].waitForExistence(timeout: 5))
+        app.buttons["resource.card.The Trevor Project"].tap()
+        XCTAssertTrue(app.buttons["Open website"].waitForExistence(timeout: 5))
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Talk to Someone"].exists)
+        XCTAssertFalse(app.buttons["Open website"].exists)
     }
 
     func testAllFiveAudioControls() throws {
