@@ -103,3 +103,7 @@ See [CHANGELOG.md](CHANGELOG.md), [ROADMAP.md](ROADMAP.md), and the
 [release gate](https://github.com/tatiang/NatureSoundsTY/issues/1).
 
 See [DESIGN.md](DESIGN.md) for the refreshed UI, comparative references, and device QA.
+
+## App support
+
+Contact [naturesoundsty@tatian.app](mailto:naturesoundsty@tatian.app) or visit the [support page](https://tatiang.github.io/NatureSoundsTY/support.html).
