@@ -331,6 +331,7 @@ struct MainView: View {
             infoBox("No account or analytics. External websites may leave records.", icon: "lock")
             infoBox("Press and hold the bottom of the sounds screen for one second to open support resources.", icon: "hand.tap")
             card("Resources", "Open the support hub", "heart.text.clipboard", badge: nil, isLink: false) { openHub(from: .about) }
+            resourceCard(.init(name: "App Support", detail: "Report an app issue or send feedback.", url: "https://tatiang.github.io/NatureSoundsTY/support.html"), "envelope")
             Button("Show welcome instructions") { welcome = true }
                 .buttonStyle(.bordered).frame(minHeight: 48)
         case .hub:
