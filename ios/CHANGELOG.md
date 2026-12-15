@@ -1,5 +1,9 @@
 # Nature Sounds TY iOS changelog
 
+## Next native beta
+
+- Brighter soundscape colors, with a distinct accent for each sound and a warmer, color-coded resource hub. The approved welcome, discreet entry paths, privacy cover, and audio playback are unchanged.
+
 ## Family beta design refresh
 
 - Modern soundscape browsing and explicit play/pause controls, using the original artwork.

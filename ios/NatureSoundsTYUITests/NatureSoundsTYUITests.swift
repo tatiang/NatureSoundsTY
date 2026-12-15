@@ -35,9 +35,15 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 5))
         // Intentionally use a coordinate on the home page, not the separate
         // VoiceOver activation action, to exercise the original gesture.
-        let hitRegion = app.descendants(matching: .any)["support.longPress"].firstMatch
+        let hitRegion = app.buttons["support.longPress"]
         XCTAssertTrue(hitRegion.waitForExistence(timeout: 5))
-        hitRegion.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1.25)
+        let bounds = app.frame
+        let target = hitRegion.frame
+        XCTAssertTrue(bounds.contains(target))
+        XCTAssertGreaterThan(target.midY, bounds.midY)
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: target.midX - bounds.minX, dy: target.midY - bounds.minY))
+            .press(forDuration: 1.25)
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
         app.buttons["resource.card.Talk to Someone"].tap()
         app.buttons["resource.card.The Trevor Project"].tap()

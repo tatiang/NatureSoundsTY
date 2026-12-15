@@ -79,10 +79,48 @@ private enum ResourceScreen: String, Equatable {
     }
 }
 
+private struct NatureTint {
+    let pale: UInt32
+    let vivid: UInt32
+    let deep: UInt32
+
+    static let rain = Self(pale: 0xd9efff, vivid: 0x76caff, deep: 0x124570)
+    static let ocean = Self(pale: 0xcdf7f5, vivid: 0x59dece, deep: 0x09524f)
+    static let forest = Self(pale: 0xdff4d3, vivid: 0xa4e487, deep: 0x284e25)
+    static let waterfall = Self(pale: 0xeae3ff, vivid: 0xbda7ff, deep: 0x4a347a)
+    static let whiteNoise = Self(pale: 0xffefcb, vivid: 0xffcd75, deep: 0x68400c)
+    static let rose = Self(pale: 0xffe2ed, vivid: 0xff9cbc, deep: 0x7a2b53)
+
+    static func color(_ rgb: UInt32) -> Color {
+        Color(red: Double((rgb >> 16) & 255) / 255,
+              green: Double((rgb >> 8) & 255) / 255,
+              blue: Double(rgb & 255) / 255)
+    }
+
+    var wash: Color { Self.color(pale) }
+    var highlight: Color { Self.color(vivid) }
+    var shade: Color { Self.color(deep) }
+    func accent(dark: Bool) -> Color { dark ? highlight : shade }
+    func surface(dark: Bool) -> Color { dark ? shade : wash }
+}
+
+private extension NatureSound {
+    var tint: NatureTint {
+        switch id {
+        case "rain": .rain
+        case "ocean": .ocean
+        case "forest": .forest
+        case "waterfall": .waterfall
+        default: .whiteNoise
+        }
+    }
+}
+
 struct MainView: View {
     @StateObject private var audio = AudioPlayer()
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("welcomeSeen") private var welcomeSeen = false
     @State private var welcome = false
     @State private var sound: NatureSound?
@@ -93,8 +131,22 @@ struct MainView: View {
 
     private let pink = Color(red:0.96,green:0.66,blue:0.73), blue = Color(red:0.35,green:0.76,blue:0.91)
     private let teal = Color(red:0.12,green:0.34,blue:0.34)
-    private let mint = Color(red:0.75,green:0.92,blue:0.85)
     private let night = Color(red:0.06,green:0.15,blue:0.16)
+    private var dark: Bool { scheme == .dark }
+    private var soundInk: Color { dark ? Color.white : NatureTint.color(0x173448) }
+    private var resourceTint: NatureTint {
+        switch page {
+        case .talk, .hub: .rose
+        case .find: .ocean
+        case .learn: .waterfall
+        case .affirmations: .whiteNoise
+        case .about, .sounds: .rain
+        }
+    }
+    private var resourceBackdrop: Color {
+        resourceTint.surface(dark: dark).opacity(dark ? 0.24 : 0.45)
+    }
+
     private let affirmations = ["You are loved.", "You deserve respect.", "You do not need to have everything figured out.", "Your identity is yours to explore.", "You deserve to feel safe."]
     private let resources = [
         Resource(name:"PFLAG", detail:"Find support for you and your family.", url:"https://pflag.org/"),
@@ -180,9 +232,9 @@ struct MainView: View {
                     if let current = sound { nowPlaying(current) }
                     else {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("SOUNDSCAPES").font(.caption.weight(.heavy)).tracking(2.8).foregroundStyle(mint).accessibilityHidden(true)
+                            Text("SOUNDSCAPES").font(.caption.weight(.heavy)).tracking(2.8).foregroundStyle(soundInk).accessibilityHidden(true)
                             Text("Nature Sounds TY").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
-                            Text("A quiet moment, whenever you need it.").font(.body).foregroundStyle(.white.opacity(0.86))
+                            Text("A quiet moment, whenever you need it.").font(.body)
                         }.padding(.vertical, 12)
                         ForEach(NatureSound.all) { item in soundRow(item) }
                     }
@@ -199,17 +251,22 @@ struct MainView: View {
                     .accessibilityAction { openHub(from: .sounds) }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(soundInk)
         .background {
             GeometryReader { size in
+                let tint = sound?.tint ?? .rain
                 ZStack {
-                    night
+                    dark ? night : tint.wash
                     if let artwork = UIImage(named: sound?.id ?? "home") {
                         Image(uiImage: artwork).resizable().scaledToFill()
                             .frame(width: size.size.width, height: size.size.height).clipped()
                     }
-                    LinearGradient(colors: [night.opacity(0.82), night.opacity(0.73), night],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+                    LinearGradient(
+                        colors: dark
+                            ? [tint.shade.opacity(0.94), night.opacity(0.87), night]
+                            : [tint.wash.opacity(0.97), tint.highlight.opacity(0.89), NatureTint.ocean.wash.opacity(0.93)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
                 }.accessibilityHidden(true)
             }.ignoresSafeArea()
         }
@@ -219,26 +276,29 @@ struct MainView: View {
         Button(action: action) {
             Image(systemName: icon).font(.title3.weight(.semibold))
                 .frame(width: 48, height: 48)
-                .background(.white.opacity(0.12), in: Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.22)))
+                .background(dark ? Color.white.opacity(0.12) : Color.white.opacity(0.78), in: Circle())
+                .overlay(Circle().strokeBorder(soundInk.opacity(0.18)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 
     private func soundRow(_ item: NatureSound) -> some View {
-        Button { sound = item; audio.start(item) } label: {
+        let tint = item.tint
+        return Button { sound = item; audio.start(item) } label: {
             HStack(spacing: 14) {
                 Image(systemName: item.symbol).font(.title3.weight(.semibold))
-                    .frame(width: 44, height: 44).background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
-                    .foregroundStyle(mint).accessibilityHidden(true)
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(tint.accent(dark: dark))
+                    .background(tint.surface(dark: dark), in: RoundedRectangle(cornerRadius: 13))
+                    .accessibilityHidden(true)
                 Text(item.name).font(.headline).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
-                Image(systemName: "play.fill").font(.footnote.weight(.bold)).foregroundStyle(mint).accessibilityHidden(true)
+                Image(systemName: "play.fill").font(.footnote.weight(.bold)).foregroundStyle(tint.accent(dark: dark)).accessibilityHidden(true)
             }
             .padding(12).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(night.opacity(0.9), in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.2)))
+            .background(dark ? night : Color.white, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(tint.accent(dark: dark).opacity(0.24)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.name)
@@ -246,21 +306,24 @@ struct MainView: View {
     }
 
     private func nowPlaying(_ current: NatureSound) -> some View {
-        VStack(spacing: 18) {
-            Text("NOW PLAYING").font(.caption.weight(.heavy)).tracking(2.5).foregroundStyle(mint).accessibilityHidden(true)
+        let tint = current.tint
+        return VStack(spacing: 18) {
+            Text("NOW PLAYING").font(.caption.weight(.heavy)).tracking(2.5).foregroundStyle(tint.accent(dark: dark)).accessibilityHidden(true)
             Text(current.name).font(.largeTitle.bold()).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-            Image(systemName: current.symbol).font(.system(size: 58, weight: .light)).foregroundStyle(mint).accessibilityHidden(true)
+            Image(systemName: current.symbol).font(.system(size: 58, weight: .light)).foregroundStyle(tint.accent(dark: dark)).accessibilityHidden(true)
             Button { if audio.playing { audio.pause() } else { audio.resume() } } label: {
                 Label(audio.playing ? "Pause" : "Play", systemImage: audio.playing ? "pause.fill" : "play.fill")
                     .font(.title3.bold()).padding(.horizontal, 26).padding(.vertical, 14)
-                    .frame(minHeight: 48).foregroundStyle(night).background(mint, in: Capsule())
+                    .frame(minHeight: 48)
+                    .foregroundStyle(dark ? tint.shade : Color.white)
+                    .background(dark ? tint.highlight : tint.shade, in: Capsule())
             }.buttonStyle(.plain).accessibilityLabel(audio.playing ? "Pause \(current.name)" : "Play \(current.name)")
             Text(audio.playing ? "Loops until you pause" : "Paused")
-                .font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                .font(.subheadline).foregroundStyle(soundInk)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 26).padding(.horizontal, 12)
-        .background(night.opacity(0.89), in: RoundedRectangle(cornerRadius: 28))
+        .background(dark ? night : Color.white, in: RoundedRectangle(cornerRadius: 28))
     }
 
     private var resourceScreen: some View {
@@ -276,7 +339,12 @@ struct MainView: View {
             }.id(page)
         }
         .foregroundStyle(.primary)
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+        .background {
+            ZStack {
+                Color(uiColor: .systemGroupedBackground)
+                resourceBackdrop
+            }.ignoresSafeArea()
+        }
     }
 
     private var resourceToolbar: some View {
@@ -295,7 +363,8 @@ struct MainView: View {
                 Label("Sounds", systemImage: "waveform")
                     .font(.subheadline.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 8)
                     .frame(minHeight: 48)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+                    .foregroundStyle(resourceTint.accent(dark: dark))
+                    .background(resourceTint.surface(dark: dark), in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Home")
@@ -303,14 +372,20 @@ struct MainView: View {
             .accessibilityIdentifier("support.exit")
         }
         .padding(.horizontal, 22).padding(.vertical, 4)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background {
+            ZStack {
+                Color(uiColor: .systemGroupedBackground)
+                resourceBackdrop
+            }
+        }
         .overlay(alignment: .bottom) { Divider().accessibilityHidden(true) }
     }
 
     private var resourceHeading: some View {
         VStack(alignment: .leading, spacing: 8) {
             if page == .hub {
-                Text("SUPPORT & RESOURCES").font(.caption.weight(.heavy)).tracking(1.6).foregroundStyle(.secondary)
+                Text("SUPPORT & RESOURCES").font(.caption.weight(.heavy)).tracking(1.6)
+                    .foregroundStyle(resourceTint.accent(dark: dark))
             }
             Text(page.title).font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
             switch page {
@@ -349,7 +424,7 @@ struct MainView: View {
             ForEach(learning) { resourceCard($0, "book") }
         case .affirmations:
             VStack(alignment: .leading, spacing: 14) {
-                Image(systemName: "heart.fill").foregroundStyle(.secondary).accessibilityHidden(true)
+                Image(systemName: "heart.fill").foregroundStyle(resourceTint.accent(dark: dark)).accessibilityHidden(true)
                 Text(affirmations[affirmation]).font(.title.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 Text("\(affirmation + 1) of \(affirmations.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
@@ -357,7 +432,10 @@ struct MainView: View {
                 .accessibilityElement(children: .contain)
             Button { affirmation = (affirmation + 1) % affirmations.count } label: {
                 Label("Next affirmation", systemImage: "arrow.right").padding(.vertical, 8).frame(minHeight: 48)
-            }.buttonStyle(.borderedProminent).tint(teal)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(resourceTint.accent(dark: dark))
+            .foregroundStyle(dark ? resourceTint.shade : Color.white)
         case .sounds: EmptyView()
         }
     }
@@ -373,17 +451,27 @@ struct MainView: View {
     }
 
     private func card(_ title: String, _ detail: String, _ icon: String, badge: String?, isLink: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        let tint: NatureTint = switch icon {
+        case "message.fill", "message", "phone": .rose
+        case "map": .ocean
+        case "book": .waterfall
+        case "heart": .whiteNoise
+        default: resourceTint
+        }
+        return Button(action: action) {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
                                                        : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
             layout {
                 Image(systemName: icon).font(.headline).frame(width: 44, height: 44)
-                    .foregroundStyle(badge == nil ? Color.primary : .white)
-                    .background(badge == nil ? Color(uiColor: .tertiarySystemGroupedBackground) : teal,
-                                in: RoundedRectangle(cornerRadius: 13))
+                    .foregroundStyle(tint.accent(dark: dark))
+                    .background(tint.surface(dark: dark), in: RoundedRectangle(cornerRadius: 13))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    if let badge { Text(badge).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                    if let badge {
+                        Text(badge).font(.caption.weight(.semibold))
+                            .foregroundStyle(tint.accent(dark: dark))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
                     Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -395,6 +483,7 @@ struct MainView: View {
             }
             .padding(14).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(tint.accent(dark: dark).opacity(0.18)))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("resource.card." + title)
