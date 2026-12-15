@@ -187,34 +187,58 @@ private extension NatureSound {
     }
 }
 
-// A concrete UIKit hit area keeps the original bottom press responsive
-// even when SwiftUI is rebuilding the screen's appearance.
+// Match only a press beginning in the discreet footer. Observe touches
+// at the window so SwiftUI's background and scroll hit testing cannot steal it.
 private struct ResourcePressArea: UIViewRepresentable {
     var openResources: () -> Void
 
-    final class Coordinator: NSObject {
-        var openResources: () -> Void
-        init(_ openResources: @escaping () -> Void) { self.openResources = openResources }
+    final class Footer: UIView, UIGestureRecognizerDelegate {
+        var openResources: (() -> Void)?
+        private weak var gestureWindow: UIWindow?
+        private lazy var press: UILongPressGestureRecognizer = {
+            let gesture = UILongPressGestureRecognizer(target: self, action: #selector(didPress(_:)))
+            gesture.minimumPressDuration = 0.9
+            gesture.cancelsTouchesInView = false
+            gesture.delegate = self
+            return gesture
+        }()
 
-        @objc func didPress(_ recognizer: UILongPressGestureRecognizer) {
-            if recognizer.state == .began { openResources() }
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard gestureWindow !== window else { return }
+            detach()
+            window?.addGestureRecognizer(press)
+            gestureWindow = window
+        }
+
+        func detach() {
+            gestureWindow?.removeGestureRecognizer(press)
+            gestureWindow = nil
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard window != nil, !isHidden, openResources != nil else { return false }
+            return bounds.contains(touch.location(in: self))
+        }
+
+        @objc private func didPress(_ gesture: UILongPressGestureRecognizer) {
+            guard gesture.state == .began, window != nil,
+                  bounds.contains(gesture.location(in: self)) else { return }
+            openResources?()
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(openResources) }
-
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.backgroundColor = .clear
-        let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.didPress(_:)))
-        press.minimumPressDuration = 0.9
-        view.addGestureRecognizer(press)
-        return view
+    func makeUIView(context: Context) -> Footer {
+        let footer = Footer()
+        footer.backgroundColor = .clear
+        return footer
     }
 
-    func updateUIView(_ view: UIView, context: Context) {
-        context.coordinator.openResources = openResources
+    func updateUIView(_ footer: Footer, context: Context) {
+        footer.openResources = openResources
     }
+
+    static func dismantleUIView(_ footer: Footer, coordinator: Void) { footer.detach() }
 }
 
 struct MainView: View {
@@ -346,7 +370,10 @@ struct MainView: View {
                 .frame(maxWidth: 620).frame(maxWidth: .infinity)
             }
             if sound == nil {
-                ResourcePressArea { openHub(from: .sounds) }
+                ResourcePressArea {
+                    guard phase == .active, !welcome, page == .sounds, sound == nil else { return }
+                    openHub(from: .sounds)
+                }
                     .frame(height: 64)
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("support.longPress")

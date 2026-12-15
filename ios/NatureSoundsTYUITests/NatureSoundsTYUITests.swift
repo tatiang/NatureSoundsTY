@@ -35,15 +35,10 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 5))
         // Intentionally use a coordinate on the home page, not the separate
         // VoiceOver activation action, to exercise the original gesture.
-        let hitRegion = app.buttons["support.longPress"]
-        XCTAssertTrue(hitRegion.waitForExistence(timeout: 5))
-        let bounds = app.frame
-        let target = hitRegion.frame
-        XCTAssertTrue(bounds.contains(target))
-        XCTAssertGreaterThan(target.midY, bounds.midY)
-        app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: target.midX - bounds.minX, dy: target.midY - bounds.minY))
-            .press(forDuration: 1.25)
+        let footer = supportFooter(in: app)
+        footer.tap()
+        XCTAssertFalse(app.staticTexts["You are loved."].exists)
+        footer.press(forDuration: 1.25)
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
         app.buttons["resource.card.Talk to Someone"].tap()
         app.buttons["resource.card.The Trevor Project"].tap()
@@ -166,10 +161,25 @@ final class NatureSoundsTYUITests: XCTestCase {
         app.buttons["resource.card.Resources"].tap()
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 8))
         capture(app, name: "Midnight-Resources")
-        app.buttons["Back to About"].tap()
+        app.buttons["Home"].tap()
+        supportFooter(in: app).press(forDuration: 1.25)
+        XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 8))
+        app.buttons["Home"].tap()
+        app.buttons["About"].tap()
         theme.tap()
         app.buttons["Daylight"].tap()
         XCTAssertEqual(theme.value as? String, "Daylight")
+    }
+
+    private func supportFooter(in app: XCUIApplication) -> XCUICoordinate {
+        let hitRegion = app.buttons["support.longPress"]
+        XCTAssertTrue(hitRegion.waitForExistence(timeout: 5))
+        let bounds = app.frame
+        let target = hitRegion.frame
+        XCTAssertTrue(bounds.contains(target))
+        XCTAssertGreaterThan(target.midY, bounds.midY)
+        return app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: target.midX - bounds.minX, dy: target.midY - bounds.minY))
     }
 
     private func capture(_ app: XCUIApplication, name: String) {
