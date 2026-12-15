@@ -45,6 +45,9 @@ struct Resource: Identifiable { var id: String { url }; let name: String, detail
         if ProcessInfo.processInfo.arguments.contains("--reset-welcome") {
             UserDefaults.standard.removeObject(forKey: "welcomeSeen")
         }
+        if ProcessInfo.processInfo.arguments.contains("--reset-theme") {
+            UserDefaults.standard.removeObject(forKey: "appearanceTheme")
+        }
     }
     #endif
 
@@ -102,6 +105,42 @@ private struct NatureTint {
     var shade: Color { Self.color(deep) }
 }
 
+private enum NatureTheme: String, CaseIterable, Identifiable {
+    case daylight, meadow, lavender
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .daylight: "Daylight"
+        case .meadow: "Meadow"
+        case .lavender: "Lavender"
+        }
+    }
+
+    var paper: Color {
+        NatureTint.color(self == .meadow ? 0xfffae9 : self == .lavender ? 0xfff7fa : 0xfffcf5)
+    }
+
+    var accent: NatureTint {
+        switch self {
+        case .daylight: .rain
+        case .meadow: .forest
+        case .lavender: .waterfall
+        }
+    }
+
+    var horizon: Color {
+        switch self {
+        case .daylight: NatureTint.ocean.wash
+        case .meadow: NatureTint.whiteNoise.wash
+        case .lavender: NatureTint.rose.wash
+        }
+    }
+
+    var swatches: [Color] { [accent.highlight, paper, horizon] }
+}
+
 private extension NatureSound {
     var tint: NatureTint {
         switch id {
@@ -119,6 +158,7 @@ struct MainView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("welcomeSeen") private var welcomeSeen = false
+    @AppStorage("appearanceTheme") private var theme: NatureTheme = .daylight
     @State private var welcome = false
     @State private var sound: NatureSound?
     @State private var page: ResourceScreen = .sounds
@@ -130,7 +170,7 @@ struct MainView: View {
     private let teal = Color(red:0.12,green:0.34,blue:0.34)
     private let night = Color(red:0.06,green:0.15,blue:0.16)
     private let soundInk = NatureTint.color(0x223b43)
-    private let paper = NatureTint.color(0xfffcf5)
+    private var paper: Color { theme.paper }
     private let supportingInk = NatureTint.color(0x476066)
     private var resourceTint: NatureTint {
         switch page {
@@ -242,7 +282,9 @@ struct MainView: View {
                 .frame(maxWidth: 620).frame(maxWidth: .infinity)
             }
             if sound == nil {
-                Color.clear.frame(height: 64).contentShape(Rectangle())
+                Rectangle().fill(paper.opacity(0.001))
+                    .frame(height: 64)
+                    .contentShape(Rectangle())
                     .onLongPressGesture(minimumDuration: 0.9) { openHub(from: .sounds) }
                     .accessibilityIdentifier("support.longPress")
                     .accessibilityLabel("Open support resources")
@@ -253,9 +295,9 @@ struct MainView: View {
         .foregroundStyle(soundInk)
         .background {
             GeometryReader { size in
-                let tint = sound?.tint ?? .rain
+                let tint = sound?.tint ?? theme.accent
                 ZStack(alignment: .topTrailing) {
-                    LinearGradient(colors: [tint.wash, paper, NatureTint.ocean.wash],
+                    LinearGradient(colors: [tint.wash, paper, theme.horizon],
                                    startPoint: .topLeading, endPoint: .bottomTrailing)
                     if let current = sound, let artwork = UIImage(named: current.id) {
                         Image(uiImage: artwork).resizable().scaledToFill()
@@ -267,7 +309,7 @@ struct MainView: View {
                                              center: .center, startRadius: 10, endRadius: 145))
                         .frame(width: 290, height: 290)
                         .offset(x: 80, y: -95)
-                }.accessibilityHidden(true)
+                }.accessibilityHidden(true).allowsHitTesting(false)
             }.ignoresSafeArea()
         }
     }
@@ -345,7 +387,7 @@ struct MainView: View {
         }
         .foregroundStyle(soundInk)
         .background {
-            LinearGradient(colors: [paper, resourceTint.wash, paper],
+            LinearGradient(colors: [paper, resourceTint.wash, theme.horizon],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
                 .ignoresSafeArea()
         }
@@ -399,7 +441,7 @@ struct MainView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .background {
-            LinearGradient(colors: [resourceTint.wash, page == .hub ? NatureTint.whiteNoise.wash : Color.white],
+            LinearGradient(colors: [resourceTint.wash, page == .hub ? (theme == .daylight ? NatureTint.whiteNoise.wash : theme.horizon) : Color.white],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
                 .clipShape(RoundedRectangle(cornerRadius: 24))
         }
@@ -408,6 +450,7 @@ struct MainView: View {
     @ViewBuilder private var resourceContent: some View {
         switch page {
         case .about:
+            themeMenu
             infoBox("No account or analytics. External websites may leave records.", icon: "lock")
             infoBox("Press and hold the bottom of the sounds screen for one second to open support resources.", icon: "hand.tap")
             card("Resources", "Open the support hub", "heart.text.clipboard", badge: nil, isLink: false) { openHub(from: .about) }
@@ -442,6 +485,50 @@ struct MainView: View {
             .tint(resourceTint.shade)
         case .sounds: EmptyView()
         }
+    }
+
+    private var themeMenu: some View {
+        Menu {
+            ForEach(NatureTheme.allCases) { choice in
+                Button {
+                    theme = choice
+                } label: {
+                    if theme == choice { Label(choice.title, systemImage: "checkmark") }
+                    else { Text(choice.title) }
+                }
+                .accessibilityAddTraits(theme == choice ? .isSelected : [])
+            }
+        } label: {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 12))
+            layout {
+                Image(systemName: "paintpalette")
+                    .font(.headline).foregroundStyle(theme.accent.shade)
+                    .accessibilityHidden(true)
+                Text("Theme").font(.headline)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+                HStack(spacing: 8) {
+                    HStack(spacing: 3) {
+                        ForEach(Array(theme.swatches.enumerated()), id: \.offset) { _, swatch in
+                            Circle().fill(swatch)
+                                .overlay(Circle().strokeBorder(theme.accent.shade.opacity(0.25)))
+                                .frame(width: 12, height: 12)
+                        }
+                    }.accessibilityHidden(true)
+                    Text(theme.title).foregroundStyle(supportingInk)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption.weight(.semibold)).accessibilityHidden(true)
+                }
+            }
+            .padding(14).frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .background(Color.white.opacity(0.92), in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(theme.accent.shade.opacity(0.18)))
+        }
+        .foregroundStyle(soundInk)
+        .accessibilityLabel("Theme")
+        .accessibilityValue(theme.title)
+        .accessibilityIdentifier("appearance.theme")
     }
 
     private func infoBox(_ copy: String, icon: String) -> some View {

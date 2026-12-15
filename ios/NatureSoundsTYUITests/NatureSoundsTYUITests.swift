@@ -104,6 +104,36 @@ final class NatureSoundsTYUITests: XCTestCase {
         capture(app, name: "04 Resources")
     }
 
+    func testThemeSelectionPersistsAndDaylightCanBeRestored() {
+        let app = launch(extra: ["--reset-theme"])
+        dismissWelcome(app)
+        app.buttons["About"].tap()
+        let theme = app.buttons["appearance.theme"]
+        XCTAssertTrue(theme.waitForExistence(timeout: 8))
+        XCTAssertEqual(theme.value as? String, "Daylight")
+        theme.tap()
+        app.buttons["Meadow"].tap()
+        XCTAssertEqual(theme.value as? String, "Meadow")
+        app.buttons["Home"].tap()
+        capture(app, name: "05 Meadow")
+
+        app.terminate()
+        app.launchArguments.removeAll()
+        app.launch()
+        XCTAssertTrue(app.buttons["About"].waitForExistence(timeout: 8))
+        app.buttons["About"].tap()
+        XCTAssertEqual(theme.value as? String, "Meadow")
+        theme.tap()
+        app.buttons["Lavender"].tap()
+        XCTAssertEqual(theme.value as? String, "Lavender")
+        app.buttons["Home"].tap()
+        capture(app, name: "06 Lavender")
+        app.buttons["About"].tap()
+        theme.tap()
+        app.buttons["Daylight"].tap()
+        XCTAssertEqual(theme.value as? String, "Daylight")
+    }
+
     private func capture(_ app: XCUIApplication, name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
