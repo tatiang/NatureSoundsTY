@@ -1,5 +1,9 @@
 # Nature Sounds TY iOS changelog
 
+## Unreleased
+
+- Give Sounds, Now Playing, About, and Resources a daylight palette that stays bright in system Dark Mode. Keep onboarding, privacy cover, resource access, and playback unchanged.
+
 ## Next native beta
 
 - Brighter soundscape colors, with a distinct accent for each sound and a warmer, color-coded resource hub. The approved welcome, discreet entry paths, privacy cover, and audio playback are unchanged.

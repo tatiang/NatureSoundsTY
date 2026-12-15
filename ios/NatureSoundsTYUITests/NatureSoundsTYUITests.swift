@@ -84,6 +84,33 @@ final class NatureSoundsTYUITests: XCTestCase {
         }
     }
 
+    func testDaylightCoreScreensForVisualReview() throws {
+        guard ProcessInfo.processInfo.environment["NATURE_SOUNDS_TEST_AUDIO"] != "0" else {
+            throw XCTSkip("Private media intentionally unavailable")
+        }
+        let app = launch()
+        dismissWelcome(app)
+        XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
+        capture(app, name: "01 Sounds")
+        app.buttons["Waterfall"].tap()
+        XCTAssertTrue(app.buttons["Pause Waterfall"].waitForExistence(timeout: 5))
+        capture(app, name: "02 Now Playing")
+        app.buttons["Back"].tap()
+        app.buttons["About"].tap()
+        XCTAssertTrue(app.buttons["resource.card.Resources"].waitForExistence(timeout: 5))
+        capture(app, name: "03 About")
+        app.buttons["resource.card.Resources"].tap()
+        XCTAssertTrue(app.buttons["resource.card.Talk to Someone"].waitForExistence(timeout: 5))
+        capture(app, name: "04 Resources")
+    }
+
+    private func capture(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testLargeTextNavigationAndAccessibleLabels() {
         let app = launch(reset: true, extra: ["--qa-accessibility-size"])
         XCTAssertTrue(app.staticTexts["Welcome to Nature Sounds TY"].waitForExistence(timeout: 8))
