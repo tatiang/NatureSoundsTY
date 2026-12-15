@@ -131,6 +131,7 @@ struct MainView: View {
     private let night = Color(red:0.06,green:0.15,blue:0.16)
     private let soundInk = NatureTint.color(0x223b43)
     private let paper = NatureTint.color(0xfffcf5)
+    private let supportingInk = NatureTint.color(0x476066)
     private var resourceTint: NatureTint {
         switch page {
         case .talk, .hub: .rose
@@ -230,7 +231,7 @@ struct MainView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("SOUNDSCAPES").font(.caption.weight(.heavy)).tracking(2.8).foregroundStyle(soundInk).accessibilityHidden(true)
                             Text("Nature Sounds TY").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
-                            Text("A quiet moment, whenever you need it.").font(.body).foregroundStyle(.secondary)
+                            Text("A quiet moment, whenever you need it.").font(.body).foregroundStyle(supportingInk)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 16)
@@ -430,7 +431,7 @@ struct MainView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Image(systemName: "heart.fill").foregroundStyle(resourceTint.shade).accessibilityHidden(true)
                 Text(affirmations[affirmation]).font(.title.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                Text("\(affirmation + 1) of \(affirmations.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                Text("\(affirmation + 1) of \(affirmations.count)").font(.footnote.monospacedDigit()).foregroundStyle(supportingInk)
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
                 .background(NatureTint.whiteNoise.wash, in: RoundedRectangle(cornerRadius: 22))
                 .accessibilityElement(children: .contain)
@@ -449,7 +450,7 @@ struct MainView: View {
         } icon: {
             Image(systemName: icon).accessibilityHidden(true)
         }
-        .foregroundStyle(.secondary).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(supportingInk).padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 14))
     }
 
@@ -476,12 +477,12 @@ struct MainView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(.subheadline).foregroundStyle(supportingInk).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !typeSize.isAccessibilitySize {
                     Image(systemName: isLink ? "arrow.up.right" : "chevron.right")
-                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+                        .font(.caption.weight(.semibold)).foregroundStyle(supportingInk).accessibilityHidden(true)
                 }
             }
             .padding(14).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
