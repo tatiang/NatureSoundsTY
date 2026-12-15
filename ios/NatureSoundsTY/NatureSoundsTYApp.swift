@@ -187,6 +187,36 @@ private extension NatureSound {
     }
 }
 
+// A concrete UIKit hit area keeps the original bottom press responsive
+// even when SwiftUI is rebuilding the screen's appearance.
+private struct ResourcePressArea: UIViewRepresentable {
+    var openResources: () -> Void
+
+    final class Coordinator: NSObject {
+        var openResources: () -> Void
+        init(_ openResources: @escaping () -> Void) { self.openResources = openResources }
+
+        @objc func didPress(_ recognizer: UILongPressGestureRecognizer) {
+            if recognizer.state == .began { openResources() }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(openResources) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.didPress(_:)))
+        press.minimumPressDuration = 0.9
+        view.addGestureRecognizer(press)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        context.coordinator.openResources = openResources
+    }
+}
+
 struct MainView: View {
     @StateObject private var audio = AudioPlayer()
     @Environment(\.scenePhase) private var phase
@@ -316,10 +346,9 @@ struct MainView: View {
                 .frame(maxWidth: 620).frame(maxWidth: .infinity)
             }
             if sound == nil {
-                Rectangle().fill(paper.opacity(0.001))
+                ResourcePressArea { openHub(from: .sounds) }
                     .frame(height: 64)
-                    .contentShape(Rectangle())
-                    .onLongPressGesture(minimumDuration: 0.9) { openHub(from: .sounds) }
+                    .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("support.longPress")
                     .accessibilityLabel("Open support resources")
                     .accessibilityAddTraits(.isButton)
