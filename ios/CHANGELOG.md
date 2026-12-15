@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Dusk (soft slate) and Midnight (the original deep-teal appearance) as optional themes. Daylight remains the default.
+
 - Add Daylight, Meadow, and Lavender in About → Theme. Daylight stays the default, and the selected theme is saved on the device.
 
 - Give Sounds, Now Playing, About, and Resources a daylight palette that stays bright in system Dark Mode. Keep onboarding, privacy cover, resource access, and playback unchanged.
