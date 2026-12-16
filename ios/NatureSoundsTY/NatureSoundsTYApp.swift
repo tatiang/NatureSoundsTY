@@ -68,11 +68,11 @@ struct Resource: Identifiable { var id: String { url }; let name: String, detail
 
 
 private enum ResourceScreen: String, Equatable {
-    case sounds, about, hub, talk, find, learn, affirmations
+    case sounds, appearance, hub, talk, find, learn, affirmations
     var title: String {
         switch self {
         case .sounds: return "Nature Sounds TY"
-        case .about: return "About"
+        case .appearance: return "Appearance"
         case .hub: return "You are loved."
         case .talk: return "Talk to Someone"
         case .find: return "Find Resources"
@@ -250,7 +250,6 @@ struct MainView: View {
     @State private var welcome = false
     @State private var sound: NatureSound?
     @State private var page: ResourceScreen = .sounds
-    @State private var hubOrigin: ResourceScreen = .sounds
     @State private var affirmation = 0
     @State private var pending: Resource?
 
@@ -266,7 +265,7 @@ struct MainView: View {
         case .find: .ocean
         case .learn: .waterfall
         case .affirmations: .whiteNoise
-        case .about, .sounds: .rain
+        case .appearance, .sounds: .rain
         }
     }
 
@@ -335,7 +334,7 @@ struct MainView: View {
                 Button { welcomeSeen = true; welcome = false } label: {
                     Text("Get started").font(.headline).frame(maxWidth:.infinity).padding(12)
                 }.buttonStyle(.borderedProminent).tint(teal)
-                Text("You can find these instructions again under About.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text("With VoiceOver or Switch Control, activate More options at the bottom of the sounds screen.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.padding(28).frame(maxWidth:520).frame(maxWidth:.infinity)
         }
         .background(Color(red:0.96,green:0.98,blue:0.99))
@@ -350,7 +349,7 @@ struct MainView: View {
             HStack(spacing: 12) {
                 if sound != nil { soundIcon("chevron.left", label: "Back") { audio.stop(); sound = nil } }
                 Spacer(minLength: 0)
-                soundIcon("info.circle", label: "About") { page = .about }
+                soundIcon("paintpalette", label: "Appearance") { page = .appearance }
             }.padding(.horizontal, 22).padding(.top, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -370,16 +369,13 @@ struct MainView: View {
                 .frame(maxWidth: 620).frame(maxWidth: .infinity)
             }
             if sound == nil {
-                ResourcePressArea {
-                    guard phase == .active, !welcome, page == .sounds, sound == nil else { return }
-                    openHub(from: .sounds)
-                }
+                ResourcePressArea(openResources: openHub)
                     .frame(height: 64)
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("support.longPress")
-                    .accessibilityLabel("Open support resources")
+                    .accessibilityLabel("More options")
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { openHub(from: .sounds) }
+                    .accessibilityAction { openHub() }
             }
         }
         .foregroundStyle(soundInk)
@@ -497,14 +493,10 @@ struct MainView: View {
 
     private var resourceToolbar: some View {
         HStack(spacing: 10) {
-            if page != .about && page != .hub {
+            if page != .appearance && page != .hub {
                 Button { page = .hub; pending = nil } label: {
                     Image(systemName: "chevron.left").font(.headline).frame(width: 48, height: 48)
                 }.buttonStyle(.plain).accessibilityLabel("Back")
-            } else if page == .hub && hubOrigin == .about {
-                Button { page = .about } label: {
-                    Image(systemName: "chevron.left").font(.headline).frame(width: 48, height: 48)
-                }.buttonStyle(.plain).accessibilityLabel("Back to About")
             }
             Spacer(minLength: 0)
             Button { leaveResources() } label: {
@@ -536,7 +528,7 @@ struct MainView: View {
             case .find: Text("Find community, practical help, and information about your rights.")
             case .learn: Text("Take things at your own pace. You don’t have to have all the answers.")
             case .affirmations: Text("A little reminder, whenever you need it.")
-            case .about: Text("Nature Sounds TY · \(installedVersion)")
+            case .appearance: Text("Nature Sounds TY · \(installedVersion)")
             case .sounds: EmptyView()
             }
         }
@@ -551,13 +543,8 @@ struct MainView: View {
 
     @ViewBuilder private var resourceContent: some View {
         switch page {
-        case .about:
+        case .appearance:
             themeMenu
-            infoBox("No account or analytics. External websites may leave records.", icon: "lock")
-            infoBox("Press and hold the bottom of the sounds screen for one second to open support resources.", icon: "hand.tap")
-            card("Resources", "Open the support hub", "heart.text.clipboard", badge: nil, isLink: false) { openHub(from: .about) }
-            Button("Show welcome instructions") { welcome = true }
-                .buttonStyle(.bordered).frame(minHeight: 48)
         case .hub:
             card("Talk to Someone", "Chat, text, or call a trained counselor.", "message.fill", badge: "24/7 U.S. support", isLink: false) { page = .talk }
             card("Find Resources", "Community centers, safer restrooms, and rights.", "map", badge: nil, isLink: false) { page = .find }
@@ -686,7 +673,10 @@ struct MainView: View {
     private func resourceCard(_ resource: Resource, _ icon: String) -> some View {
         card(resource.name, resource.detail, icon, badge: nil, isLink: true) { pending = resource }
     }
-    private func openHub(from origin: ResourceScreen) { hubOrigin = origin; page = .hub }
-    private func leaveResources() { page = .sounds; hubOrigin = .sounds; affirmation = 0; pending = nil }
+    private func openHub() {
+        guard phase == .active, !welcome, page == .sounds, sound == nil else { return }
+        page = .hub
+    }
+    private func leaveResources() { page = .sounds; affirmation = 0; pending = nil }
     private var installedVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown" }
 }

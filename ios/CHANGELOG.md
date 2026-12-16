@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Replace the Sounds info button with a theme-only Appearance control. Keep the one-second footer hold, a neutrally labeled accessibility action, and the automatic return to Sounds when backgrounded.
+
 - Add Dusk (soft slate) and Midnight (the original deep-teal appearance) as optional themes. Daylight remains the default.
 
 - Add Daylight, Meadow, and Lavender in About → Theme. Daylight stays the default, and the selected theme is saved on the device.
