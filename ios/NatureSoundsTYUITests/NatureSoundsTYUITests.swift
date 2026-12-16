@@ -35,15 +35,10 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 5))
         // Intentionally use a coordinate on the home page, not the separate
         // VoiceOver activation action, to exercise the original gesture.
-        let hitRegion = app.buttons["support.longPress"]
-        XCTAssertTrue(hitRegion.waitForExistence(timeout: 5))
-        let bounds = app.frame
-        let target = hitRegion.frame
-        XCTAssertTrue(bounds.contains(target))
-        XCTAssertGreaterThan(target.midY, bounds.midY)
-        app.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: target.midX - bounds.minX, dy: target.midY - bounds.minY))
-            .press(forDuration: 1.25)
+        let footer = supportFooter(in: app)
+        footer.tap()
+        XCTAssertFalse(app.staticTexts["You are loved."].exists)
+        footer.press(forDuration: 1.25)
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
         app.buttons["resource.card.Talk to Someone"].tap()
         app.buttons["resource.card.The Trevor Project"].tap()
@@ -132,6 +127,59 @@ final class NatureSoundsTYUITests: XCTestCase {
         theme.tap()
         app.buttons["Daylight"].tap()
         XCTAssertEqual(theme.value as? String, "Daylight")
+    }
+
+    func testDarkThemesAndOriginalAppearance() {
+        let app = launch(extra: ["--reset-theme"])
+        dismissWelcome(app)
+        for (i, name) in ["Dusk", "Midnight (Original)"].enumerated() {
+            app.buttons["About"].tap()
+            let theme = app.buttons["appearance.theme"]
+            XCTAssertTrue(theme.waitForExistence(timeout: 8))
+            theme.tap()
+            let option = app.buttons[name]
+            if !option.isHittable { app.swipeUp() }
+            option.tap()
+            XCTAssertEqual(theme.value as? String, name)
+            app.buttons["Home"].tap()
+            XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
+            capture(app, name: "Dark-\(i + 1)-Sounds")
+            if i == 1 {
+                app.buttons["Waterfall"].tap()
+                XCTAssertTrue(app.buttons["Pause Waterfall"].waitForExistence(timeout: 5))
+                capture(app, name: "Midnight-Now-Playing")
+                app.buttons["Back"].tap()
+            }
+        }
+        app.terminate()
+        app.launchArguments.removeAll()
+        app.launch()
+        XCTAssertTrue(app.buttons["About"].waitForExistence(timeout: 8))
+        app.buttons["About"].tap()
+        let theme = app.buttons["appearance.theme"]
+        XCTAssertEqual(theme.value as? String, "Midnight (Original)")
+        app.buttons["resource.card.Resources"].tap()
+        XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 8))
+        capture(app, name: "Midnight-Resources")
+        app.buttons["Home"].tap()
+        supportFooter(in: app).press(forDuration: 1.25)
+        XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 8))
+        app.buttons["Home"].tap()
+        app.buttons["About"].tap()
+        theme.tap()
+        app.buttons["Daylight"].tap()
+        XCTAssertEqual(theme.value as? String, "Daylight")
+    }
+
+    private func supportFooter(in app: XCUIApplication) -> XCUICoordinate {
+        let hitRegion = app.buttons["support.longPress"]
+        XCTAssertTrue(hitRegion.waitForExistence(timeout: 5))
+        let bounds = app.frame
+        let target = hitRegion.frame
+        XCTAssertTrue(bounds.contains(target))
+        XCTAssertGreaterThan(target.midY, bounds.midY)
+        return app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: target.midX - bounds.minX, dy: target.midY - bounds.minY))
     }
 
     private func capture(_ app: XCUIApplication, name: String) {
