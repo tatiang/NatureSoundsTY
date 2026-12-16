@@ -6,7 +6,7 @@ final class NatureSoundsTYUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testWelcomeOnceAndAboutAccess() {
+    func testWelcomeOnceAndDiscreetAccess() {
         let app = launch(reset: true)
         XCTAssertTrue(app.staticTexts["Welcome to Nature Sounds TY"].waitForExistence(timeout: 8))
         dismissWelcome(app)
@@ -16,9 +16,14 @@ final class NatureSoundsTYUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Welcome to Nature Sounds TY"].exists)
-        app.buttons["About"].tap()
-        XCTAssertTrue(app.staticTexts["About"].waitForExistence(timeout: 5))
-        app.buttons["resource.card.Resources"].tap()
+        XCTAssertFalse(app.buttons["About"].exists)
+        app.buttons["Appearance"].tap()
+        XCTAssertTrue(app.buttons["appearance.theme"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["resource.card.Resources"].exists)
+        XCTAssertFalse(app.buttons["Show welcome instructions"].exists)
+        XCTAssertFalse(app.buttons["support.longPress"].exists)
+        app.buttons["Home"].tap()
+        supportFooter(in: app).press(forDuration: 1.25)
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
         app.buttons["resource.card.Affirmations"].tap()
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
@@ -31,8 +36,8 @@ final class NatureSoundsTYUITests: XCTestCase {
     func testLongPressAndLeaveResources() {
         let app = launch()
         dismissWelcome(app)
-        let about = app.buttons["About"]
-        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        let appearance = app.buttons["Appearance"]
+        XCTAssertTrue(appearance.waitForExistence(timeout: 5))
         // Intentionally use a coordinate on the home page, not the separate
         // VoiceOver activation action, to exercise the original gesture.
         let footer = supportFooter(in: app)
@@ -91,10 +96,11 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Pause Waterfall"].waitForExistence(timeout: 5))
         capture(app, name: "02 Now Playing")
         app.buttons["Back"].tap()
-        app.buttons["About"].tap()
-        XCTAssertTrue(app.buttons["resource.card.Resources"].waitForExistence(timeout: 5))
-        capture(app, name: "03 About")
-        app.buttons["resource.card.Resources"].tap()
+        app.buttons["Appearance"].tap()
+        XCTAssertTrue(app.buttons["appearance.theme"].waitForExistence(timeout: 5))
+        capture(app, name: "03 Appearance")
+        app.buttons["Home"].tap()
+        supportFooter(in: app).press(forDuration: 1.25)
         XCTAssertTrue(app.buttons["resource.card.Talk to Someone"].waitForExistence(timeout: 5))
         capture(app, name: "04 Resources")
     }
@@ -102,7 +108,7 @@ final class NatureSoundsTYUITests: XCTestCase {
     func testThemeSelectionPersistsAndDaylightCanBeRestored() {
         let app = launch(extra: ["--reset-theme"])
         dismissWelcome(app)
-        app.buttons["About"].tap()
+        app.buttons["Appearance"].tap()
         let theme = app.buttons["appearance.theme"]
         XCTAssertTrue(theme.waitForExistence(timeout: 8))
         XCTAssertEqual(theme.value as? String, "Daylight")
@@ -115,15 +121,15 @@ final class NatureSoundsTYUITests: XCTestCase {
         app.terminate()
         app.launchArguments.removeAll()
         app.launch()
-        XCTAssertTrue(app.buttons["About"].waitForExistence(timeout: 8))
-        app.buttons["About"].tap()
+        XCTAssertTrue(app.buttons["Appearance"].waitForExistence(timeout: 8))
+        app.buttons["Appearance"].tap()
         XCTAssertEqual(theme.value as? String, "Meadow")
         theme.tap()
         app.buttons["Lavender"].tap()
         XCTAssertEqual(theme.value as? String, "Lavender")
         app.buttons["Home"].tap()
         capture(app, name: "06 Lavender")
-        app.buttons["About"].tap()
+        app.buttons["Appearance"].tap()
         theme.tap()
         app.buttons["Daylight"].tap()
         XCTAssertEqual(theme.value as? String, "Daylight")
@@ -133,7 +139,7 @@ final class NatureSoundsTYUITests: XCTestCase {
         let app = launch(extra: ["--reset-theme"])
         dismissWelcome(app)
         for (i, name) in ["Dusk", "Midnight (Original)"].enumerated() {
-            app.buttons["About"].tap()
+            app.buttons["Appearance"].tap()
             let theme = app.buttons["appearance.theme"]
             XCTAssertTrue(theme.waitForExistence(timeout: 8))
             theme.tap()
@@ -154,18 +160,19 @@ final class NatureSoundsTYUITests: XCTestCase {
         app.terminate()
         app.launchArguments.removeAll()
         app.launch()
-        XCTAssertTrue(app.buttons["About"].waitForExistence(timeout: 8))
-        app.buttons["About"].tap()
+        XCTAssertTrue(app.buttons["Appearance"].waitForExistence(timeout: 8))
+        app.buttons["Appearance"].tap()
         let theme = app.buttons["appearance.theme"]
         XCTAssertEqual(theme.value as? String, "Midnight (Original)")
-        app.buttons["resource.card.Resources"].tap()
+        app.buttons["Home"].tap()
+        supportFooter(in: app).press(forDuration: 1.25)
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 8))
         capture(app, name: "Midnight-Resources")
         app.buttons["Home"].tap()
         supportFooter(in: app).press(forDuration: 1.25)
         XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 8))
         app.buttons["Home"].tap()
-        app.buttons["About"].tap()
+        app.buttons["Appearance"].tap()
         theme.tap()
         app.buttons["Daylight"].tap()
         XCTAssertEqual(theme.value as? String, "Daylight")
@@ -193,17 +200,19 @@ final class NatureSoundsTYUITests: XCTestCase {
         let app = launch(reset: true, extra: ["--qa-accessibility-size"])
         XCTAssertTrue(app.staticTexts["Welcome to Nature Sounds TY"].waitForExistence(timeout: 8))
         dismissWelcome(app)
-        XCTAssertTrue(app.buttons["About"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["support.longPress"].exists || app.otherElements["support.longPress"].exists)
-        app.buttons["About"].tap()
-        let resources = app.buttons["resource.card.Resources"]
-        XCTAssertTrue(resources.waitForExistence(timeout: 5))
-        for _ in 0..<5 where !resources.isHittable { app.swipeUp() }
-        XCTAssertTrue(resources.isHittable)
-        resources.tap()
+        XCTAssertTrue(app.buttons["Appearance"].waitForExistence(timeout: 5))
+        let footer = app.buttons["support.longPress"]
+        XCTAssertTrue(footer.waitForExistence(timeout: 5))
+        XCTAssertEqual(footer.label, "More options")
+        app.buttons["Appearance"].tap()
+        XCTAssertTrue(app.buttons["appearance.theme"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["resource.card.Resources"].exists)
+        app.buttons["Home"].tap()
+        supportFooter(in: app).press(forDuration: 1.25)
+        XCTAssertTrue(app.staticTexts["You are loved."].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 5))
         app.buttons["Home"].tap()
-        XCTAssertTrue(app.buttons["About"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Appearance"].waitForExistence(timeout: 5))
     }
 
     private func launch(reset: Bool = false, extra: [String] = []) -> XCUIApplication {

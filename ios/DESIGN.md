@@ -8,7 +8,7 @@
 
 ## Privacy and accessibility checks
 
-1. Dismiss the unchanged welcome sheet. Try both the original long press on the bottom of the sounds screen and About → Resources.
+1. Dismiss the welcome sheet. A tap at the bottom of Sounds does nothing; a one-second hold opens the resources. With VoiceOver or Switch Control, activate the footer labeled More options. Appearance provides only themes and never leads to Resources.
 2. On portrait iPhone and landscape iPad, test standard and largest text sizes. Ensure Sounds stays available while content scrolls, and that VoiceOver can open the original access area and announce controls.
 3. Open Talk to Someone, tap a link and cancel. Verify the site hostname is shown before a second affirmative action; no call or site opens automatically. Background the app while in resources and verify return to sounds, including when the confirmation is open. Check Switcher privacy on the device; in-app protections do not erase browser or network records.
 4. Play, pause, resume, and leave each of the five sounds. Check lock-screen audio and remote controls on a phone. Audio engine, source filenames, looping and background audio configuration were not edited.

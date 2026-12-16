@@ -67,9 +67,10 @@ The tests do not follow external links or contact support services.
 
 The app offers five ambient sounds and LGBTQ+ support and learning resources.
 The first welcome sheet explains how to press and hold the bottom of the main
-screen for about one second. **About → Resources** opens the same hub. Both
-routes belong in the App Store description or review notes; this feature is
-not hidden from Apple. The hub includes a neutral Home exit; backgrounding
+screen for about one second. VoiceOver or Switch Control users can activate
+the neutrally labeled **More options** accessibility action at the same footer.
+The visible **Appearance** control only changes themes. Describe the resource
+hub and how to open it in the store description and App Review notes. The hub includes a neutral Home exit; backgrounding
 returns to the sound screen and closes pending external links. Before opening
 any resource link, the app warns that external browsing may leave records.
 
