@@ -176,6 +176,17 @@ private enum NatureTheme: String, CaseIterable, Identifiable {
 }
 
 private extension NatureSound {
+    // Rain and White Noise have much softer source artwork, so use a
+    // stronger image and a lighter panel to match the visible texture on Forest.
+    var isSoftArtwork: Bool { id == "rain" || id == "white" }
+    func artworkOpacity(in theme: NatureTheme) -> Double {
+        if isSoftArtwork { return theme.isDark ? 0.76 : 0.92 }
+        return theme.isDark ? 0.55 : 0.70
+    }
+    func panelOpacity(in theme: NatureTheme) -> Double {
+        isSoftArtwork ? (theme.isDark ? 0.80 : 0.68) : 0.84
+    }
+
     var tint: NatureTint {
         switch id {
         case "rain": .rain
@@ -273,15 +284,17 @@ struct MainView: View {
 
     private let affirmations = ["You are loved.", "You deserve respect.", "You do not need to have everything figured out.", "Your identity is yours to explore.", "You deserve to feel safe."]
     private let resources = [
-        Resource(name:"PFLAG", detail:"Find support for you and your family.", url:"https://pflag.org/"),
-        .init(name:"LGBTQ+ centers", detail:"Find local community centers and services.", url:"https://www.lgbtqcenters.org/"),
-        .init(name:"Transgender Law Center", detail:"Explore rights, legal resources, and advocacy.", url:"https://transgenderlawcenter.org/"),
-        .init(name:"REFUGE Restrooms", detail:"Look for a safer restroom near you.", url:"https://www.refugerestrooms.org/")
+        Resource(name:"PFLAG", detail:"Find local support for you and your family. Even if your family isn’t ready, you deserve support.", url:"https://pflag.org/findachapter/"),
+        .init(name:"CenterLink · LGBTQ+ centers", detail:"Find local community centers and services through a national network.", url:"https://www.lgbtqcenters.org/"),
+        .init(name:"Transgender Law Center", detail:"Explore U.S. legal information and resources. Information is not individual legal advice.", url:"https://transgenderlawcenter.org/get-help/"),
+        .init(name:"REFUGE Restrooms", detail:"Community-submitted restroom listings; accuracy and safety aren’t guaranteed.", url:"https://www.refugerestrooms.org/")
     ]
     private let learning = [
-        Resource(name:"Gender identity", detail:"Learn about transgender and nonbinary identities.", url:"https://www.hrc.org/resources/transgender-and-non-binary-faq"),
-        .init(name:"Pronouns and inclusion", detail:"Learn practical ways to support LGBTQ+ people.", url:"https://glisten.org/resources/allyship-101/"),
-        .init(name:"LGBTQ+ youth", detail:"Explore trusted guides from The Trevor Project.", url:"https://www.thetrevorproject.org/resources/")
+        Resource(name:"Gender identity and pronouns · Trevor Project", detail:"Explore gender identities, expression, and pronouns at your own pace.", url:"https://www.thetrevorproject.org/resources/article/understanding-gender-identities-and-pronouns/"),
+        .init(name:"Coming Out Handbook · Trevor Project", detail:"Explore identity and decide if, when, or how coming out feels right for you.", url:"https://www.thetrevorproject.org/resources/guide/the-coming-out-handbook/"),
+        .init(name:"LGBTQ+ students · Glisten", detail:"Find youth-focused school resources, peer support, and information about inclusion.", url:"https://glisten.org/resources/resources-lgbtqi-youth/"),
+        .init(name:"Transgender and nonbinary FAQ · HRC", detail:"Get answers to common questions from the Human Rights Campaign.", url:"https://www.hrc.org/resources/transgender-and-non-binary-faq"),
+        .init(name:"LGBTQ+ youth resource library · Trevor Project", detail:"Explore more guides on identity, relationships, and mental health.", url:"https://www.thetrevorproject.org/resources/")
     ]
 
     var body: some View {
@@ -310,7 +323,7 @@ struct MainView: View {
             }
             Button("Cancel", role: .cancel) { pending = nil }
         } message: { resource in
-            Text("External browsing may be recorded by your device or network.") +
+            Text("External browsing may be recorded in your browser history or by your device or network. Only open this website if it feels safe to do so.") +
             Text("\n\n" + (URL(string: resource.url)?.host ?? resource.name))
         }
     }
@@ -392,7 +405,7 @@ struct MainView: View {
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
                         Image(uiImage: artwork).resizable().scaledToFill()
                             .frame(width: size.size.width, height: size.size.height)
-                            .clipped().opacity(theme.isDark ? 0.55 : 0.70)
+                            .clipped().opacity(current.artworkOpacity(in: theme))
                         LinearGradient(colors: [paper.opacity(theme.isDark ? 0.60 : 0.65), .clear],
                                        startPoint: .top, endPoint: .bottom)
                             .frame(height: 140)
@@ -475,7 +488,7 @@ struct MainView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 26).padding(.horizontal, 12)
-        .background(theme.panel.opacity(reduceTransparency || colorContrast == .increased ? 1 : 0.84),
+        .background(theme.panel.opacity(reduceTransparency || colorContrast == .increased ? 1 : current.panelOpacity(in: theme)),
                     in: RoundedRectangle(cornerRadius: 28))
             .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(theme.ink(tint).opacity(0.14)))
     }
@@ -554,21 +567,25 @@ struct MainView: View {
         switch page {
         case .appearance:
             themeMenu
-            Link(destination: URL(string: "https://tatiang.github.io/NatureSoundsTY/privacy-ios.html")!) {
+            Button {
+                pending = Resource(name: "Privacy Policy", detail: "", url: "https://tatiang.github.io/NatureSoundsTY/privacy-ios.html")
+            } label: {
                 Label("Privacy Policy", systemImage: "hand.raised")
                     .frame(minHeight: 44)
             }
             .foregroundStyle(soundInk)
+            .accessibilityHint("Asks before opening in your browser; visits may appear in browser history.")
             .accessibilityIdentifier("appearance.privacyPolicy")
         case .hub:
-            card("Talk to Someone", "Chat, text, or call a trained counselor.", "message.fill", badge: "24/7 U.S. support", isLink: false) { page = .talk }
+            card("Talk to Someone", "Chat, text, or call a counselor or peer.", "message.fill", badge: "24/7 U.S. options", isLink: false) { page = .talk }
             card("Find Resources", "Community centers, safer restrooms, and rights.", "map", badge: nil, isLink: false) { page = .find }
             card("Learn More", "Explore gender identity, pronouns, and allyship.", "book", badge: nil, isLink: false) { page = .learn }
             card("Affirmations", "A moment for yourself.", "heart", badge: nil, isLink: false) { affirmation = 0; page = .affirmations }
             infoBox("Use Sounds anytime to leave this section. Nature Sounds TY doesn’t save your resource history. External sites and networks may keep records.", icon: "lock")
         case .talk:
-            resourceCard(.init(name: "The Trevor Project", detail: "24/7 crisis support for LGBTQ+ young people. Chat, text, and phone options.", url: "https://www.thetrevorproject.org/get-help/"), "message")
-            resourceCard(.init(name: "988 Lifeline", detail: "24/7 U.S. crisis support. Call or text 988, or chat online.", url: "https://988lifeline.org/"), "phone")
+            resourceCard(.init(name: "The Trevor Project", detail: "24/7 U.S. crisis support for LGBTQ+ young people ages 13–24. Chat, text, and phone options.", url: "https://www.thetrevorproject.org/get-help/"), "message")
+            resourceCard(.init(name: "Trans Lifeline", detail: "Trans-led peer support for trans and questioning people. Check current hotline hours; not 24/7.", url: "https://translifeline.org/hotline/"), "phone")
+            resourceCard(.init(name: "988 Lifeline", detail: "24/7 general U.S. crisis support. Call or text 988, or chat online.", url: "https://988lifeline.org/"), "phone")
             infoBox("In immediate danger, contact local emergency services. Support services have their own privacy policies.", icon: "info.circle")
         case .find:
             ForEach(resources) { resourceCard($0, "map") }
