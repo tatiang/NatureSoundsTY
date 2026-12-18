@@ -576,12 +576,14 @@ struct MainView: View {
             .foregroundStyle(soundInk)
             .accessibilityHint("Asks before opening in your browser; visits may appear in browser history.")
             .accessibilityIdentifier("appearance.privacyPolicy")
+            importantInformation
         case .hub:
             card("Talk to Someone", "Chat, text, or call a counselor or peer.", "message.fill", badge: "24/7 U.S. options", isLink: false) { page = .talk }
             card("Find Resources", "Community centers, safer restrooms, and rights.", "map", badge: nil, isLink: false) { page = .find }
             card("Learn More", "Explore gender identity, pronouns, and allyship.", "book", badge: nil, isLink: false) { page = .learn }
             card("Affirmations", "A moment for yourself.", "heart", badge: nil, isLink: false) { affirmation = 0; page = .affirmations }
             infoBox("Use Sounds anytime to leave this section. Nature Sounds TY doesn’t save your resource history. External sites and networks may keep records.", icon: "lock")
+            importantInformation
         case .talk:
             resourceCard(.init(name: "The Trevor Project", detail: "24/7 U.S. crisis support for LGBTQ+ young people ages 13–24. Chat, text, and phone options.", url: "https://www.thetrevorproject.org/get-help/"), "message")
             resourceCard(.init(name: "Trans Lifeline", detail: "Trans-led peer support for trans and questioning people. Check current hotline hours; not 24/7.", url: "https://translifeline.org/hotline/"), "phone")
@@ -650,6 +652,26 @@ struct MainView: View {
         .accessibilityLabel("Theme")
         .accessibilityValue(theme.title)
         .accessibilityIdentifier("appearance.theme")
+    }
+
+    private var importantInformation: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Important Information", systemImage: "info.circle")
+                .font(.headline)
+                .foregroundStyle(soundInk)
+                .accessibilityAddTraits(.isHeader)
+            Text("Nature Sounds TY provides relaxing sounds and general informational resources. It is not a medical, mental-health, legal, or emergency service and does not replace professional advice or care.")
+            Text("External resources are independently operated and may change. Their availability, privacy, and accuracy are not guaranteed.")
+            Text("If you are in immediate danger, contact local emergency services. Listen at a comfortable volume and do not use sounds when they could distract you from your surroundings.")
+        }
+        .font(.footnote)
+        .foregroundStyle(supportingInk)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.panel.opacity(0.94), in: RoundedRectangle(cornerRadius: 18))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("importantInformation")
     }
 
     private func infoBox(_ copy: String, icon: String) -> some View {

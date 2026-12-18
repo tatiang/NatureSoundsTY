@@ -39,3 +39,4 @@
 - Boosted Rain and White Noise background texture and panel translucency, retaining a solid panel for Reduce Transparency and Increase Contrast.
 - Privacy Policy now uses the same explicit browser-history confirmation as external resources.
 - Reviewed youth resources against official organization pages (2026-12-18); prioritized youth-facing Trevor Project and Glisten guides, added Trans Lifeline (limited hours), and improved PFLAG/CenterLink/TLC destinations and crowdsourced-restroom caveats. 988 is general U.S. crisis support, not a specialized LGBTQ+ service.
+- Added an approved plain-language Important Information notice to Appearance and the resource hub (not an agreement or acceptance gate). Keeps the sound home screen neutral.
