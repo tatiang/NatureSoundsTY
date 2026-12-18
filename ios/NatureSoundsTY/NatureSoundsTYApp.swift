@@ -545,6 +545,12 @@ struct MainView: View {
         switch page {
         case .appearance:
             themeMenu
+            Link(destination: URL(string: "https://tatiang.github.io/NatureSoundsTY/privacy-ios.html")!) {
+                Label("Privacy Policy", systemImage: "hand.raised")
+                    .frame(minHeight: 44)
+            }
+            .foregroundStyle(soundInk)
+            .accessibilityIdentifier("appearance.privacyPolicy")
         case .hub:
             card("Talk to Someone", "Chat, text, or call a trained counselor.", "message.fill", badge: "24/7 U.S. support", isLink: false) { page = .talk }
             card("Find Resources", "Community centers, safer restrooms, and rights.", "map", badge: nil, isLink: false) { page = .find }

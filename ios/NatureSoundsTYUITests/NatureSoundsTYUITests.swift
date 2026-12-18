@@ -19,6 +19,7 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertFalse(app.buttons["About"].exists)
         app.buttons["Appearance"].tap()
         XCTAssertTrue(app.buttons["appearance.theme"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["appearance.privacyPolicy"].exists)
         XCTAssertFalse(app.buttons["resource.card.Resources"].exists)
         XCTAssertFalse(app.buttons["Show welcome instructions"].exists)
         XCTAssertFalse(app.buttons["support.longPress"].exists)

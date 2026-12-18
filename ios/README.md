@@ -69,7 +69,7 @@ The app offers five ambient sounds and LGBTQ+ support and learning resources.
 The first welcome sheet explains how to press and hold the bottom of the main
 screen for about one second. VoiceOver or Switch Control users can activate
 the neutrally labeled **More options** accessibility action at the same footer.
-The visible **Appearance** control only changes themes. Describe the resource
+The visible **Appearance** control offers themes and a neutral **Privacy Policy** link; it does not open the resource hub. Describe the resource
 hub and how to open it in the store description and App Review notes. The hub includes a neutral Home exit; backgrounding
 returns to the sound screen and closes pending external links. Before opening
 any resource link, the app warns that external browsing may leave records.
@@ -78,9 +78,10 @@ No account, microphone permission, analytics SDK or app-controlled network
 service is used. The welcome preference stays in the app's UserDefaults and is
 declared by the bundled privacy manifest. External websites have their own
 practices. The 1.9 listing’s crash-diagnostics label and linked Bugsnag wording describe
-the old app, not this native target. Publish a Nature Sounds TY–specific,
-version-accurate privacy policy and update this listing’s App Privacy answers;
-do not change the shared policy for unrelated apps.
+the old app, not this native target. Before submission, publish the native-only policy at
+https://tatiang.github.io/NatureSoundsTY/privacy-ios.html and use that URL in
+App Store Connect. Verify and update App Privacy answers for the exact bundle.
+Do not change the policy for the legacy release or unrelated apps.
 
 ## Archive gate
 
