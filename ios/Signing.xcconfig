@@ -1,0 +1,10 @@
+// Use the existing listing bundle ID and team. Command-line overrides never change the user's other projects.
+PRODUCT_BUNDLE_IDENTIFIER = org.naturesoundsty.candidate
+MARKETING_VERSION = 2.0
+CURRENT_PROJECT_VERSION = 2
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+CODE_SIGN_STYLE = Automatic
+TARGETED_DEVICE_FAMILY = 1,2
+SWIFT_VERSION = 5.0
+ASSETCATALOG_COMPILER_APPICON_NAME =
+#include? "PrivateMedia.xcconfig"
