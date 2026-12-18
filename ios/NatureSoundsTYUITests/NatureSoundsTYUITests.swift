@@ -85,6 +85,38 @@ final class NatureSoundsTYUITests: XCTestCase {
         }
     }
 
+    func testNowPlayingArtworkAllSounds() throws {
+        guard ProcessInfo.processInfo.environment["NATURE_SOUNDS_TEST_AUDIO"] != "0" else {
+            throw XCTSkip("Private media intentionally unavailable")
+        }
+        let app = launch(extra: ["--reset-theme"])
+        dismissWelcome(app)
+        for sound in ["Rain", "Ocean", "Forest", "Waterfall", "White Noise"] {
+            let button = app.buttons[sound]
+            XCTAssertTrue(button.waitForExistence(timeout: 5))
+            if !button.isHittable { app.swipeUp() }
+            button.tap()
+            XCTAssertTrue(app.buttons["Pause \(sound)"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts[sound].exists)
+            capture(app, name: "Daylight-\(sound)")
+            app.buttons["Back"].tap()
+        }
+        for themeName in ["Dusk", "Midnight (Original)"] {
+            app.buttons["Appearance"].tap()
+            let picker = app.buttons["appearance.theme"]
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            picker.tap()
+            let option = app.buttons[themeName]
+            if !option.isHittable { app.swipeUp() }
+            option.tap()
+            app.buttons["Home"].tap()
+            app.buttons["Forest"].tap()
+            XCTAssertTrue(app.buttons["Pause Forest"].waitForExistence(timeout: 5))
+            capture(app, name: "\(themeName)-Forest")
+            app.buttons["Back"].tap()
+        }
+    }
+
     func testDaylightCoreScreensForVisualReview() throws {
         guard ProcessInfo.processInfo.environment["NATURE_SOUNDS_TEST_AUDIO"] != "0" else {
             throw XCTSkip("Private media intentionally unavailable")
