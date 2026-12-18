@@ -92,6 +92,31 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
     }
 
+    func testImportantInformationInAppearanceAndResourceHub() {
+        let app = launch()
+        dismissWelcome(app)
+        XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Important Information"].exists)
+        app.buttons["Appearance"].tap()
+        let notice = app.staticTexts["Important Information"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        if !notice.isHittable { app.swipeUp() }
+        XCTAssertTrue(notice.isHittable)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "does not replace professional advice or care")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "contact local emergency services")).firstMatch.exists)
+        app.buttons["Home"].tap()
+        XCTAssertFalse(notice.exists)
+        supportFooter(in: app).press(forDuration: 1.25)
+        XCTAssertTrue(app.buttons["resource.card.Talk to Someone"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        XCTAssertTrue(notice.isHittable)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Their availability, privacy, and accuracy are not guaranteed")).firstMatch.exists)
+        app.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
+        XCTAssertFalse(notice.exists)
+    }
+
     func testAllFiveAudioControls() throws {
         guard ProcessInfo.processInfo.environment["NATURE_SOUNDS_TEST_AUDIO"] != "0" else {
             throw XCTSkip("Private media intentionally unavailable")
