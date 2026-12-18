@@ -245,6 +245,8 @@ struct MainView: View {
     @StateObject private var audio = AudioPlayer()
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorContrast
     @AppStorage("welcomeSeen") private var welcomeSeen = false
     @AppStorage("appearanceTheme") private var theme: NatureTheme = .daylight
     @State private var welcome = false
@@ -383,7 +385,18 @@ struct MainView: View {
             GeometryReader { size in
                 let tint = sound?.tint ?? theme.accent
                 ZStack(alignment: .topTrailing) {
-                    if theme == .midnight {
+                    if let current = sound, let artwork = UIImage(named: current.id) {
+                        // Playback pages should feel like distinct places rather
+                        // than a muted tint. Keep the top navigation readable.
+                        LinearGradient(colors: [theme.isDark ? theme.horizon : tint.wash, paper, theme.horizon],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+                        Image(uiImage: artwork).resizable().scaledToFill()
+                            .frame(width: size.size.width, height: size.size.height)
+                            .clipped().opacity(theme.isDark ? 0.55 : 0.70)
+                        LinearGradient(colors: [paper.opacity(theme.isDark ? 0.60 : 0.65), .clear],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: 140)
+                    } else if theme == .midnight {
                         paper
                         if let artwork = UIImage(named: sound?.id ?? "home") {
                             Image(uiImage: artwork).resizable().scaledToFill()
@@ -394,11 +407,6 @@ struct MainView: View {
                     } else {
                         LinearGradient(colors: [theme.isDark ? theme.horizon : tint.wash, paper, theme.horizon],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
-                        if let current = sound, let artwork = UIImage(named: current.id) {
-                            Image(uiImage: artwork).resizable().scaledToFill()
-                                .frame(width: size.size.width, height: size.size.height)
-                                .clipped().opacity(theme.isDark ? 0.12 : 0.18)
-                        }
                         if !theme.isDark {
                             Circle()
                                 .fill(RadialGradient(colors: [.white, .white.opacity(0)],
@@ -467,7 +475,8 @@ struct MainView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 26).padding(.horizontal, 12)
-        .background(theme.panel.opacity(0.97), in: RoundedRectangle(cornerRadius: 28))
+        .background(theme.panel.opacity(reduceTransparency || colorContrast == .increased ? 1 : 0.84),
+                    in: RoundedRectangle(cornerRadius: 28))
             .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(theme.ink(tint).opacity(0.14)))
     }
 

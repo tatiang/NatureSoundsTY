@@ -2,6 +2,8 @@
 
 ## UI decisions
 
+- Now Playing: original artwork is 70% opaque in Daylight/Meadow/Lavender and 55% in Dusk/Midnight, with a fading top scrim for status and navigation. The panel is 84% opaque (solid when Reduce Transparency or Increase Contrast is enabled) so artwork remains visible but text and playback controls retain contrast. Home and Resources are unchanged.
+
 - [Calm’s soundscapes](https://support.calm.com/hc/en-us/articles/360016390734-Using-Calm-s-Content-to-Fall-Asleep) and [BetterSleep](https://apps.apple.com/us/app/bettersleep-relax-and-sleep/id314498713): emphasize one-tap starting, a clear Play/Pause control and sound names over a large feature inventory. Retain the five recordings and original nature artwork.
 - [The Trevor Project Resource Center](https://www.thetrevorproject.org/resources/): organize support by user goal. Give immediate support top placement, without turning the learning and community pages into a crisis interface.
 - [Apple accessibility guidance](https://developer.apple.com/design/human-interface-guidelines/accessibility): semantic text styles and colors, distinct labels, 44-point or larger controls, and vertical reflow at accessibility sizes.
