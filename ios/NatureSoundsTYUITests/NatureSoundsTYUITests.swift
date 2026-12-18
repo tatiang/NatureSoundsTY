@@ -19,7 +19,13 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertFalse(app.buttons["About"].exists)
         app.buttons["Appearance"].tap()
         XCTAssertTrue(app.buttons["appearance.theme"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.descendants(matching: .any)["appearance.privacyPolicy"].exists)
+        let policy = app.buttons["appearance.privacyPolicy"]
+        XCTAssertTrue(policy.exists)
+        policy.tap()
+        XCTAssertTrue(app.buttons["Open website"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "browser history", "tatiang.github.io")).firstMatch.exists)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(policy.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["resource.card.Resources"].exists)
         XCTAssertFalse(app.buttons["Show welcome instructions"].exists)
         XCTAssertFalse(app.buttons["support.longPress"].exists)
@@ -61,6 +67,29 @@ final class NatureSoundsTYUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Talk to Someone"].exists)
         XCTAssertFalse(app.buttons["Open website"].exists)
+    }
+
+    func testCuratedYouthLinksAndWarning() {
+        let app = launch()
+        dismissWelcome(app)
+        supportFooter(in: app).press(forDuration: 1.25)
+        XCTAssertTrue(app.buttons["resource.card.Learn More"].waitForExistence(timeout: 5))
+        app.buttons["resource.card.Learn More"].tap()
+        let guide = app.buttons["resource.card.Coming Out Handbook · Trevor Project"]
+        XCTAssertTrue(guide.waitForExistence(timeout: 5))
+        if !guide.isHittable { app.swipeUp() }
+        guide.tap()
+        XCTAssertTrue(app.buttons["Open website"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "browser history", "www.thetrevorproject.org")).firstMatch.exists)
+        app.buttons["Cancel"].tap()
+        app.buttons["Back"].tap()
+        app.buttons["resource.card.Talk to Someone"].tap()
+        XCTAssertTrue(app.buttons["resource.card.Trans Lifeline"].waitForExistence(timeout: 5))
+        app.buttons["resource.card.Trans Lifeline"].tap()
+        XCTAssertTrue(app.buttons["Open website"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        app.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["Rain"].waitForExistence(timeout: 5))
     }
 
     func testAllFiveAudioControls() throws {
@@ -110,10 +139,15 @@ final class NatureSoundsTYUITests: XCTestCase {
             if !option.isHittable { app.swipeUp() }
             option.tap()
             app.buttons["Home"].tap()
-            app.buttons["Forest"].tap()
-            XCTAssertTrue(app.buttons["Pause Forest"].waitForExistence(timeout: 5))
-            capture(app, name: "\(themeName)-Forest")
-            app.buttons["Back"].tap()
+            for sound in ["Rain", "Forest", "White Noise"] {
+                let button = app.buttons[sound]
+                XCTAssertTrue(button.waitForExistence(timeout: 5))
+                if !button.isHittable { app.swipeUp() }
+                button.tap()
+                XCTAssertTrue(app.buttons["Pause \(sound)"].waitForExistence(timeout: 5))
+                capture(app, name: "\(themeName)-\(sound)")
+                app.buttons["Back"].tap()
+            }
         }
     }
 
